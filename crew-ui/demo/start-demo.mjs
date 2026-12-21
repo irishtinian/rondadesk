@@ -16,6 +16,8 @@ import {fileURLToPath} from 'node:url';
 import {spawn} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
 import http from 'node:http';
+import {PYTHON} from '../runtime-paths.mjs';
+import {createKanvas} from '../kanvas.mjs';
 
 const here=dirname(fileURLToPath(import.meta.url)),source=dirname(here);
 const arg=(name,fallback)=>{const i=process.argv.indexOf(name);return i>0?process.argv[i+1]:fallback;};
@@ -25,8 +27,9 @@ const root=mkdtempSync(join(tmpdir(),'rondadesk-demo-'));
 const scenario=JSON.parse(readFileSync(join(here,'fixtures','scenario.json'),'utf8'));
 
 // 1. Copia mínima del servidor (sin data/, runtime/ ni workspaces/ del origen).
-for(const file of ['server.mjs','workflows.mjs','attachment_cli.py','attachments.mjs','jobs.mjs','job_runner.py','mycrewai_job.py','pc-files.mjs','notifications.mjs','live-state.mjs','background-state.mjs','agent-settings.mjs','projects.mjs','runtime-errors.mjs','hermes-admin.mjs','gemini-panel.mjs','claude-panel.mjs','model-options.json'])copyFileSync(join(source,file),join(root,file));
+for(const file of ['server.mjs','load-env.mjs','runtime-paths.mjs','local-tools.mjs','workflows.mjs','attachment_cli.py','attachments.mjs','jobs.mjs','job_runner.py','mycrewai_job.py','pc-files.mjs','notifications.mjs','live-state.mjs','background-state.mjs','agent-settings.mjs','projects.mjs','runtime-errors.mjs','hermes-admin.mjs','gemini-panel.mjs','claude-panel.mjs','model-options.json','kanvas.mjs','kanvas-store.py'])copyFileSync(join(source,file),join(root,file));
 cpSync(join(source,'public'),join(root,'public'),{recursive:true});
+cpSync(join(source,'vendor'),join(root,'vendor'),{recursive:true});
 copyFileSync(join(here,'replay-runtime.mjs'),join(root,'native-runtime.mjs'));
 copyFileSync(join(here,'guard.mjs'),join(root,'demo-guard.mjs'));
 mkdirSync(join(root,'demo-fixtures'));mkdirSync(join(root,'demo-out'));
@@ -42,18 +45,28 @@ const rooms=scenario.initialRooms.map((room,r)=>({id:randomUUID(),title:room.tit
  messages:room.messages.map((m,i)=>({...m,id:randomUUID(),time:start+r*60000+i*30000}))}));
 writeFileSync(join(root,'data','rooms.json'),JSON.stringify({requests:[],rooms}));
 
+// Tablero de ejemplo, con el mismo almacén que usa la interfaz.
+{
+ const store=createKanvas({root,dataDir:join(root,'data'),agents:scenario.agents,getRooms:()=>rooms,saveRooms:()=>{},isBusy:()=>false,projectCatalog:()=>[]});
+ let board=await store.post('/api/boards/create',{title:scenario.demoBoard.title});
+ const act=async(action,fields)=>{board=await store.post('/api/boards/task',{boardId:board.board.id,revision:board.revision,action,...fields});};
+ for(const task of scenario.demoBoard.tasks){
+  const state={done:'done',review:'review',in_progress:'doing'}[task.status]||'todo';
+  await act('create',{title:task.title,desc:'Tarea ficticia de la demo.',state,assignee:task.author});
+ }
+}
+
 // 3. Servidor con guardián. Sin claves en el entorno: se pasa un entorno mínimo, no el del usuario.
-const env={PATH:'/usr/local/bin:/usr/bin:/bin',HOME:join(root,'runtime'),LANG:'C.UTF-8',PORT:String(serverPort),LAB_ORIGIN:base,LAB_EXTRA_ORIGINS:'http://localhost:'+publicPort,LAB_OWNER:OWNER,RONDADESK_DATA_DIR:join(root,'data'),
+const env={PATH:'/usr/local/bin:/usr/bin:/bin',RONDADESK_PYTHON:PYTHON,HOME:join(root,'runtime'),LANG:'C.UTF-8',PORT:String(serverPort),LAB_ORIGIN:base,LAB_EXTRA_ORIGINS:'http://localhost:'+publicPort,LAB_OWNER:OWNER,RONDADESK_DATA_DIR:join(root,'data'),
  MYCREWAI_DEMO:'1',MYCREWAI_DEMO_ROOT:root,MYCREW_JOB_LAUNCHER:'direct',MYCREW_JOB_POLL_MS:'500',MAX_AGENT_RELAYS:'6',BUILD_CHECK_MS:'0'};
 const child=spawn(process.execPath,['--import',join(root,'demo-guard.mjs'),join(root,'server.mjs')],{cwd:root,env,stdio:['ignore','inherit','inherit']});
 
 // 4. Proxy: identidad ficticia, lista blanca de APIs y marca «Demo simulada».
-const GET=new Set(['/api/state','/api/events','/api/rooms/messages','/api/rooms/messages/search','/api/rooms/pins','/api/rooms/search','/api/rooms/activity','/api/attachments','/api/attachments/file','/api/jobs','/api/jobs/log']);
-const POST=new Set(['/api/messages','/api/stop','/api/queue/stop','/api/queue/remove','/api/invitations','/api/rooms','/api/rooms/pin','/api/rooms/rename','/api/rooms/close','/api/rooms/reopen','/api/rooms/promote','/api/rooms/mode','/api/jobs/stop']);
-const STUB={'/api/projects':{projects:[]},'/api/boards/summary':{boards:[]},'/api/notifications':{enabled:false}};
+const GET=new Set(['/api/state','/api/events','/api/rooms/messages','/api/rooms/messages/search','/api/rooms/pins','/api/rooms/search','/api/rooms/activity','/api/attachments','/api/attachments/file','/api/jobs','/api/jobs/log','/api/boards','/api/boards/detail','/api/boards/summary']);
+const POST=new Set(['/api/messages','/api/stop','/api/queue/stop','/api/queue/remove','/api/invitations','/api/rooms','/api/rooms/pin','/api/rooms/rename','/api/rooms/close','/api/rooms/reopen','/api/rooms/promote','/api/rooms/mode','/api/jobs/stop','/api/boards/create','/api/boards/link','/api/boards/task']);
+const STUB={'/api/projects':{projects:[]},'/api/notifications':{enabled:false}};
 // La página tiene CSP con nonce: el estilo del distintivo reutiliza el nonce de esa respuesta.
 const banner=nonce=>'<style nonce="'+nonce+'">#demo-banner{position:sticky;top:0;z-index:99999;background:#b45309;color:#fff;text-align:center;font:600 11px/1.35 system-ui,sans-serif;padding:3px 10px;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}body>header{top:21px!important}</style><div id="demo-banner">'+scenario.badge+'</div>';
-const rebrand=text=>text;
 const textual=type=>/^(text\/|application\/(json|javascript)|application\/manifest)/.test(type||'');
 const proxy=http.createServer((req,res)=>{
  const path=new URL(req.url,base).pathname;
@@ -64,8 +77,8 @@ const proxy=http.createServer((req,res)=>{
   const type=response.headers['content-type'];
   if(!textual(type)){res.writeHead(response.statusCode,response.headers);response.pipe(res);return;}
   const out={...response.headers};delete out['content-length'];delete out['etag'];res.writeHead(response.statusCode,out);
-  if(/event-stream/.test(type)){response.setEncoding('utf8');response.on('data',chunk=>res.write(rebrand(chunk)));response.on('end',()=>res.end());return;}
-  const chunks=[];response.on('data',c=>chunks.push(c));response.on('end',()=>{let text=rebrand(Buffer.concat(chunks).toString('utf8'));if(/text\/html/.test(type)){const nonce=/style-src[^;]*'nonce-([^']+)'/.exec(response.headers['content-security-policy']||'')?.[1]||'';text=text.replace('<body>','<body>'+banner(nonce));}res.end(text);});
+  if(/event-stream/.test(type)){response.setEncoding('utf8');response.on('data',chunk=>res.write(chunk));response.on('end',()=>res.end());return;}
+  const chunks=[];response.on('data',c=>chunks.push(c));response.on('end',()=>{let text=Buffer.concat(chunks).toString('utf8');if(/text\/html/.test(type)){const nonce=/style-src[^;]*'nonce-([^']+)'/.exec(response.headers['content-security-policy']||'')?.[1]||'';text=text.replace('<body>','<body>'+banner(nonce));}res.end(text);});
  });
  upstream.on('error',()=>{if(!res.headersSent)res.writeHead(502);res.end();});req.pipe(upstream);res.on('close',()=>upstream.destroy());
 });

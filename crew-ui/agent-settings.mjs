@@ -2,11 +2,7 @@ import {spawn} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
 import {mkdirSync,writeFileSync,readFileSync,readdirSync} from 'node:fs';
 import {join} from 'node:path';
-// Mismo intérprete que fija el lanzador de Hermes (cambia al actualizarse); copia de native-runtime.mjs, que los tests sustituyen.
-function hermesPython(){
- try{const found=readFileSync(join(homedir(),'.hermes','hermes-agent','.hermes','bin','hermes'),'utf8').match(/^exec (\/\S+\/bin\/python3(?:\.\d+)?) /m);if(found)return found[1];}catch{}
- return process.env.HERMES_PYTHON||'python3';
-}
+import {hermesPython} from './runtime-paths.mjs';
 const editable={hermes:['SOUL.md'],openclaw:['SOUL.md','AGENTS.md']};
 const readable={hermes:['SOUL.md','MEMORY.md','USER.md'],openclaw:['SOUL.md','AGENTS.md','MEMORY.md','USER.md']};
 const messages={conflict:'El archivo cambió desde que lo abriste. Tu borrador sigue aquí. Recarga la versión actual y revisa los cambios antes de guardar.',busy:'El agente tiene trabajo pendiente en RondaDesk. Espera a que termine antes de guardar.',expired:'La revisión caducó. Revisa los cambios de nuevo.',invalid_file:'Archivo no disponible.',invalid_content:'El texto debe tener contenido y un máximo de 100 KB.',unsafe_file:'Este archivo no admite edición segura desde aquí.',too_large:'El archivo supera el límite de lectura de 100 KB.'};

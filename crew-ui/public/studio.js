@@ -51,14 +51,14 @@
  // === 2. SVG Agent Sigils & Distinct Colors ===
  const colorToken=id=>{
   if(!id||id==='room')return 'room';
-  if(id==='specialist'||id==='bro')return id;
+  if(id==='specialist'||id==='analyst')return id;
   return state?.agents?.[id]?.platform||id;
  };
  const SIGIL_PATHS={
   openclaw:['M12 3l2.2 5.6L20 9.4l-4.5 3.7 1.4 5.9L12 15.8 7.1 19l1.4-5.9L4 9.4l5.8-.8Z'],
   specialist:['M12 4v16','M5 8h14','M7 8l-2 6h4l-2-6Z','M17 8l-2 6h4l-2-6Z','M9 20h6'],
   hermes:['M13 3L5.5 13h5.5L10 21l8.5-10h-5.5L13 3Z'],
-  bro:['M4 17l5-5 4 3 7-8','M15 7h5v5'],
+  analyst:['M4 17l5-5 4 3 7-8','M15 7h5v5'],
   codex:['M8.5 7L4 12l4.5 5','M15.5 7L20 12l-4.5 5','M13.5 5.5l-3 13'],
   claude:['M12 3v4','M12 17v4','M3 12h4','M17 12h4','M5.6 5.6l2.8 2.8','M15.6 15.6l2.8 2.8','M18.4 5.6l-2.8 2.8','M8.4 15.6l-2.8 2.8'],
   gemini:['M12 3c.7 5.2 3.8 8.3 9 9-5.2.7-8.3 3.8-9 9-.7-5.2-3.8-8.3-9-9 5.2-.7 8.3-3.8 9-9Z'],

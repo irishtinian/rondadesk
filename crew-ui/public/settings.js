@@ -9,7 +9,7 @@ settingsDialog.addEventListener('cancel',e=>{if(settingsBusy)e.preventDefault();
 async function openAgentSettings(agent){
  if(settingsBusy)return;
  if(settingsAgent!==agent){if(settingsDirty()&&!confirm('Hay un borrador sin guardar. ¿Descartarlo para ver otro agente?'))return;settingsAgent=agent;settingsDraft=null;settingsContent.replaceChildren();}
- document.querySelector('#settings-title').textContent='Configuración · '+(agent==='hermes'?'Vega':'Atlas');settingsDialog.showModal();
+ document.querySelector('#settings-title').textContent='Configuración · '+(state.agents[agent]?.name||agent);settingsDialog.showModal();
  if(settingsContent.childElementCount){settingsNotice.textContent='El borrador se conserva mientras esta página siga abierta. Al guardar se comprueba la versión actual.';return;}
  settingsBusy=true;try{await settingsHome();}catch(e){settingsNotice.textContent=e.message;settingsContent.append(settingsButton('Reintentar',settingsHome));}finally{settingsBusy=false;}
 }

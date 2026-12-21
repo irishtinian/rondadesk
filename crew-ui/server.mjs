@@ -1,7 +1,10 @@
+import './load-env.mjs';
 import {runtimeError} from './runtime-errors.mjs';
 import {createSettings,nativeSettings} from './agent-settings.mjs';
 import {projectCatalog,resolveProject} from './projects.mjs';
-import {launchNative} from './native-runtime.mjs';
+import * as nativeRuntime from './native-runtime.mjs';
+import {createLocalTools} from './local-tools.mjs';
+import {childPath} from './runtime-paths.mjs';
 import {beginLive,applyLive,publicLive,finishLive,appendActivity} from './live-state.mjs';
 import {recordBackground,deliverBackground as deliverBackgroundMessages,pendingStatus} from './background-state.mjs';
 import {createHermesAdmin} from './hermes-admin.mjs';
@@ -20,36 +23,31 @@ import {fileURLToPath} from 'node:url';
 import {randomUUID,randomBytes,createHash} from 'node:crypto';
 import {spawn} from 'node:child_process';
 const ROOT=dirname(fileURLToPath(import.meta.url));
-// Carga .env local en modo live (npm run start:live) sin sobreescribir variables ya exportadas en el shell.
-// En Demo Replay (MYCREWAI_DEMO=1) no lee ficheros externos para mantener el aislamiento estricto.
-if(process.env.MYCREWAI_DEMO!=='1'){
- const envCandidates=process.env.RONDADESK_ENV_FILE?[resolve(process.env.RONDADESK_ENV_FILE)]:[...new Set([join(process.cwd(),'.env'),join(ROOT,'..','.env')])];
- for(const envPath of envCandidates){
-  if(!existsSync(envPath))continue;
-  try{
-   for(const rawLine of readFileSync(envPath,'utf8').split(/\r?\n/)){
-    const line=rawLine.trim();if(!line||line.startsWith('#'))continue;
-    const eq=line.indexOf('=');if(eq<=0)continue;
-    const key=line.slice(0,eq).replace(/^export\s+/,'').trim();
-    if(!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)||Object.hasOwn(process.env,key))continue;
-    let val=line.slice(eq+1).trim();
-    if((val.startsWith('"')&&val.endsWith('"'))||(val.startsWith("'")&&val.endsWith("'")))val=val.slice(1,-1);
-    process.env[key]=val;
-   }
-  }catch(error){console.error('No se pudo leer '+envPath+':',error.message);}
-  break;
- }
-}
 const DATA=resolve(process.env.RONDADESK_DATA_DIR||process.env.MYCREWAI_DATA_DIR||join(ROOT,'data'));
+// Los procesos hijos (puente nativo, tableros, trabajos) usan la misma carpeta de datos.
+process.env.RONDADESK_DATA_DIR=DATA;
 process.umask(0o077);mkdirSync(DATA,{recursive:true,mode:0o700});
+for(const folder of ['runtime','workspaces/codex','workspaces/claude'])try{mkdirSync(join(ROOT,folder),{recursive:true});}catch{/* código en solo lectura: la demo no los usa */}
+const localTools=createLocalTools({root:ROOT});
 const PORT=Number(process.env.PORT||4399),ORIGIN=process.env.LAB_ORIGIN||('http://127.0.0.1:'+PORT);
 const OWNER=process.env.LAB_OWNER||'owner@rondadesk.local';
 const ORIGINS=new Set([ORIGIN,...(process.env.LAB_EXTRA_ORIGINS?process.env.LAB_EXTRA_ORIGINS.split(',').map(s=>s.trim()).filter(Boolean):[])]);
+// Acceso sin Tailscale: solo si LAB_ORIGIN es loopback (instalación local). Se exige que la petición llegue directamente a esa
+// dirección y sin cabeceras de proxy, para que ni una web externa (DNS rebinding) ni un túnel público entren como dueño.
+const LOCAL_ACCESS=(()=>{try{const url=new URL(ORIGIN);return url.protocol==='http:'&&['127.0.0.1','localhost'].includes(url.hostname);}catch{return false;}})()&&process.env.RONDADESK_LOCAL_ACCESS!=='0';
+const PROXIED=['forwarded','via','x-forwarded-for','x-forwarded-host','x-real-ip','cf-connecting-ip','tailscale-funnel-request'];
+const LOCAL_HOSTS=new Set(['127.0.0.1:'+PORT,'localhost:'+PORT]);if(LOCAL_ACCESS)for(const host of LOCAL_HOSTS)ORIGINS.add('http://'+host);
+function isOwner(req){
+ const login=req.headers['tailscale-user-login'];if(login!==undefined)return login===OWNER;
+ return LOCAL_ACCESS&&LOCAL_HOSTS.has(req.headers.host)&&!PROXIED.some(name=>req.headers[name]!==undefined);
+}
 const csrf=randomBytes(32).toString('hex');
 const styleNonce=randomBytes(24).toString('base64');
 const inventory=JSON.parse(readFileSync(join(ROOT,'participants.json'),'utf8'));
-const agents=inventory.agents;
+const agents=nativeRuntime.describeAgents?.(inventory.agents)||inventory.agents;
 const modelOptions=JSON.parse(readFileSync(join(ROOT,'model-options.json'),'utf8'));
+// Con la API compatible solo hay un modelo: el configurado en .env.
+for(const [id,agent] of Object.entries(agents))if(agent.engine==='http')modelOptions[id]=[{value:process.env.EXAMPLE_AGENT_MODEL||'llama3.2',label:process.env.EXAMPLE_AGENT_MODEL||'llama3.2'}];
 // === modelos ===
 // Modelo por defecto que el dueño elige para cada agente. Fichero propio en data/, fuera de rooms.json y de model-options.json.
 // Al leer se descarta lo que ya no figure en las opciones verificadas; un fichero ilegible equivale a «sin defectos» y no impide arrancar.
@@ -77,7 +75,7 @@ if(!Number.isInteger(turnTimeoutMinutes)||turnTimeoutMinutes<5||turnTimeoutMinut
 // Turnos que RondaDesk devuelve seguidos a un agente porque terminó un trabajo largo suyo, sin que el dueño intervenga.
 const maxJobContinuations=3;
 let clawSkillSaving=false,clawActionSaving=false,kanvasStore;
-function boards(){return kanvasStore??=import('./kanvas.mjs').then(({createKanvas})=>createKanvas({root:ROOT,agents,getRooms:()=>db.rooms,saveRooms:persist,isBusy:id=>rounds.has(id)||roomWorkers(id).length>0||workflows.isBusy(id),isTaskBusy:(boardId,taskId)=>workflows.isTaskBusy(boardId,taskId),projectCatalog})).catch(error=>{kanvasStore=undefined;throw error;});}
+function boards(){return kanvasStore??=import('./kanvas.mjs').then(({createKanvas})=>createKanvas({root:ROOT,dataDir:DATA,agents,getRooms:()=>db.rooms,saveRooms:persist,isBusy:id=>rounds.has(id)||roomWorkers(id).length>0||workflows.isBusy(id),isTaskBusy:(boardId,taskId)=>workflows.isTaskBusy(boardId,taskId),projectCatalog})).catch(error=>{kanvasStore=undefined;throw error;});}
 const clawConsoleSections=new Set(['status','agents','automations','sessions','models','devices','extensions','memory','diagnostics']);
 const clawActions=new Set(['automation-rerun','device-approve','device-reject','plugin-disable','gateway-restart']);
 const settings=createSettings({root:ROOT,dataDir:DATA,busy:agent=>agent==='openclaw'&&(clawActionSaving||clawSkillSaving)||[...workers.values()].some(w=>w.agent===agent&&(!w.runtime.ended||w.finalizing))||[...rounds.values()].some(r=>roundAgents(r).includes(agent))});
@@ -339,14 +337,12 @@ function buildId(){
 }
 function snapshot(compact=false){return {rooms:compact?db.rooms.map(compactRoom):db.rooms.map(withGemName),active:activeView(rounds.values().next().value),...liveSnapshot(),pending:pendingRequests(),backgroundWorkers:[...workers.values()].filter(w=>w.detached&&(!w.runtime.ended||w.finalizing)).map(w=>({id:w.id,roomId:w.room.id,agent:w.agent,stopping:w.stopping})),agents,modelOptions,modelDefaults,background:inventory.background,inventoryCheckedAt:inventory.checkedAt,workflows:workflows.snapshot().filter(flow=>['preparing','authoring','reviewing','paused','stopping'].includes(flow.status)),csrf,build:buildId()};}
 function send(res,status,data){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(data));}
-function allowedToolsRoute(path,method){return method==='GET'&&['/api/v1/session','/api/v1/reports','/api/v1/terminal/sessions'].includes(path)||method==='POST'&&(['/api/v1/session/bootstrap','/api/v1/session/step-up','/api/v1/terminal/ticket'].includes(path)||/^\/api\/v1\/terminal\/sessions\/[a-f0-9-]+$/.test(path));}
-function proxyTools(req,res){const upstream=http.request({hostname:'127.0.0.1',port:Number(process.env.RONDADESK_TOOLS_PORT||4175),path:req.url,method:req.method,headers:{...req.headers,'x-forwarded-proto':'https'}},response=>{res.writeHead(response.statusCode,{...response.headers,'cache-control':'no-store'});response.pipe(res);});upstream.on('error',()=>{if(!res.headersSent)send(res,502,{error:'No se pudo conectar con reportes o terminal.'});else res.destroy();});req.pipe(upstream);}
 async function body(req,max=30000){let size=0,chunks=[];for await(const chunk of req){size+=chunk.length;if(size>max)throw Error('too_large');chunks.push(chunk);}return Buffer.concat(chunks);}
-function runProcess(bin,args,input,timeout=180000){let child;let promise=new Promise((resolve,reject)=>{child=spawn(bin,args,{cwd:join(ROOT,'runtime'),detached:true,env:{...process.env,PATH:process.env.PATH||'/usr/local/bin:/usr/bin:/bin'},stdio:['pipe','pipe','pipe']});let output='',length=0;const timer=setTimeout(()=>{stopProcess(child);reject(Error('timeout'));},timeout);child.stdout.on('data',chunk=>{length+=chunk.length;if(length>1000000){stopProcess(child);reject(Error('too_large'));}else output+=chunk;});child.stderr.resume();child.on('error',()=>{clearTimeout(timer);reject(Error('unavailable'));});child.on('close',code=>{clearTimeout(timer);if(code!==0)return reject(Error('runtime_failed'));resolve(output);});child.stdin.on('error',()=>{});child.stdin.end(input);});return {child,promise};}
+function runProcess(bin,args,input,timeout=180000){let child;let promise=new Promise((resolve,reject)=>{child=spawn(bin,args,{cwd:join(ROOT,'runtime'),detached:true,env:{...process.env,PATH:childPath()},stdio:['pipe','pipe','pipe']});let output='',length=0;const timer=setTimeout(()=>{stopProcess(child);reject(Error('timeout'));},timeout);child.stdout.on('data',chunk=>{length+=chunk.length;if(length>1000000){stopProcess(child);reject(Error('too_large'));}else output+=chunk;});child.stderr.resume();child.on('error',()=>{clearTimeout(timer);reject(Error('unavailable'));});child.on('close',code=>{clearTimeout(timer);if(code!==0)return reject(Error('runtime_failed'));resolve(output);});child.stdin.on('error',()=>{});child.stdin.end(input);});return {child,promise};}
 function stopProcess(child){if(!child?.pid)return;try{process.kill(-child.pid,'SIGTERM');}catch{}setTimeout(()=>{try{process.kill(-child.pid,'SIGKILL');}catch{}},2500).unref();}
 // Relevo entre agentes: una línea exacta [[llamar:ID|petición]] en la respuesta final da el turno a otro participante
 // de la misma sala dentro de la ronda en curso. Quien aún no participa (o una conversación individual) pasa por la
-// invitación que confirmal dueño. Devuelve el texto visible y los agentes que se añaden a la cola.
+// invitación que confirma el dueño. Devuelve el texto visible y los agentes que se añaden a la cola.
 function captureCalls(room,author,text,roundState){
  const targets=[];
  const visible=text.replace(/^\s*\[\[llamar:([a-z]+)\|([^\]\r\n]{1,400})\]\]\s*$/gm,(marker,target,reason)=>{
@@ -356,7 +352,7 @@ function captureCalls(room,author,text,roundState){
   if(room.workflowId)return 'Relevo a '+name+' no ejecutado: los encargos gestionan sus propios turnos.';
   if(room.agentId||!room.native?.[target])return '[[invitar:'+target+'|'+clean+']]';
   if(targets.includes(target)||roundState.queue.includes(target))return '';
-  if(roundState.relays+targets.length>=maxAgentRelays)return 'Relevo a '+name+' no ejecutado: '+(maxAgentRelays?'esta ronda ya encadenó '+maxAgentRelays+' relevos automáticos':'los relevos automáticos están desactivados')+'. el dueño puede continuar con @'+target+'. Petición: '+clean;
+  if(roundState.relays+targets.length>=maxAgentRelays)return 'Relevo a '+name+' no ejecutado: '+(maxAgentRelays?'esta ronda ya encadenó '+maxAgentRelays+' relevos automáticos':'los relevos automáticos están desactivados')+'. El dueño puede continuar con @'+target+'. Petición: '+clean;
   const busy=agentAdmission(room,target,true);
   if(busy)return 'Relevo a '+name+' no ejecutado: '+busy+' Petición: '+clean;
   targets.push(target);return 'Paso el turno a '+name+': '+clean;
@@ -427,7 +423,7 @@ async function runTurn(room,agent,roundState,slot,started){
   const cursor=room.messages.length;
   slot.live=live;if(slot.parallel){room.pendingLives??={};room.pendingLives[agent]=live;}else room.pendingLive=live;persist();publishLive();
   const worker={id:live.id,room,agent,saved:false,detached:false,stopping:false,runtime:null,readOnlyReview:room.workflowStage==='reviewer'&&workflows.snapshot().some(flow=>flow.id===room.workflowId&&flow.reviewerRoomId===room.id&&flow.status==='reviewing')};
-  const runtime=launchNative({root:ROOT,agent,platform:agents[agent].platform,request:{attachments:files.attachments,outbox:files.outbox||null,workspace:native.workspace||null,sessionId:native.sessionId,resume:native.resume,prompt,model,mode:room.modes?.[agent]||null,provider:modelOptions[agent]?.find(m=>m.value===model)?.provider||null},timeoutMs:turnTimeoutMinutes*60000,env:ticket?{MYCREWAI_JOB_TICKET:ticket}:{},onEvent:event=>{
+  const runtime=nativeRuntime.launchNative({runtime:agents[agent].runtime,root:ROOT,agent,platform:agents[agent].platform,request:{attachments:files.attachments,outbox:files.outbox||null,workspace:native.workspace||null,sessionId:native.sessionId,resume:native.resume,prompt,model,mode:room.modes?.[agent]||null,provider:modelOptions[agent]?.find(m=>m.value===model)?.provider||null},timeoutMs:turnTimeoutMinutes*60000,env:ticket?{MYCREWAI_JOB_TICKET:ticket}:{},onEvent:event=>{
    if(event.type==='foregroundFinished'){worker.detached=true;return;}
    if(event.type==='background'){recordBackground(room,live.id,agent,event);flushBackground(worker);persist();return;}
    if(worker.detached&&['text','thought','model','status','session','accepted'].includes(event.type))return;
@@ -472,9 +468,9 @@ function sendFile(req,res,{path,size,mime,name,download=false,headers={}}){
 const pcInline=kind=>['video','audio','image','text'].includes(kind);
 const server=http.createServer(async(req,res)=>{res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'nonce-"+styleNonce+"'; connect-src 'self'; media-src 'self' blob:; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");res.setHeader('Permissions-Policy','microphone=(self), camera=(), geolocation=()');
 try{const url=new URL(req.url,'http://localhost'),path=url.pathname;
-if(path==='/health'&&req.method==='GET')return send(res,200,{ok:true,service:'mycrewai'});
+if(path==='/health'&&req.method==='GET')return send(res,200,{ok:true,service:'rondadesk'});
 // Only loopback is bound; Tailscale Serve is the trusted identity-bearing reverse proxy.
-if(req.headers['tailscale-user-login']!==OWNER)return send(res,401,{error:'Abre esta dirección desde tu dispositivo con Tailscale conectado a la cuenta del dueño.'});
+if(!isOwner(req))return send(res,401,{error:LOCAL_ACCESS?'Abre RondaDesk en '+ORIGIN+' desde este mismo equipo.':'Abre esta dirección desde tu dispositivo con Tailscale conectado a la cuenta del dueño.'});
 if(path.startsWith('/api/hermes-admin/')){
  if(req.method!=='GET'&&(!ORIGINS.has(req.headers.origin)||req.headers['x-crew-csrf']!==csrf))return send(res,403,{error:'Sesión caducada. Recarga la página.'});
  const result=await hermesAdmin.handle(req.method,new URL(req.url,'http://localhost'));return send(res,result.status,result.body);
@@ -483,7 +479,10 @@ if(req.method==='GET'&&path==='/api/events'){
  res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-store','X-Accel-Buffering':'no'});res.write('data: '+JSON.stringify(liveSnapshot())+'\n\n');liveClients.add(res);
  const keepAlive=setInterval(()=>res.write(': heartbeat\n\n'),20000);req.on('close',()=>{clearInterval(keepAlive);liveClients.delete(res);});return;
 }
-if(allowedToolsRoute(path,req.method)){if(req.method==='POST'&&(!ORIGINS.has(req.headers.origin)||req.headers['x-crew-csrf']!==csrf))return send(res,403,{error:'Sesión caducada. Recarga la página.'});return proxyTools(req,res);}
+if(localTools.handles(path)){
+ if(req.method==='POST'&&(!ORIGINS.has(req.headers.origin)||req.headers['x-crew-csrf']!==csrf))return send(res,403,{error:'Sesión caducada. Recarga la página.'});
+ try{return send(res,200,localTools.handle(req.method,path,req.method==='POST'?JSON.parse((await body(req)).toString()||'{}'):{}));}catch(error){return send(res,error.status||400,{error:error.status?error.message:'Solicitud no válida.'});}
+}
 if(req.method==='GET'&&path==='/api/state')return send(res,200,snapshot(url.searchParams.get('view')==='compact'));
 if(req.method==='GET'&&path==='/api/rooms/messages'){
  const room=db.rooms.find(r=>r.id===url.searchParams.get('roomId'));if(!room)return send(res,404,{error:'Sesión no encontrada.'});
@@ -547,7 +546,7 @@ if(!ORIGINS.has(req.headers.origin)||req.headers['x-crew-csrf']!==csrf)return se
 if(path==='/api/attachments/upload'){try{return send(res,201,await attachments.upload(url.searchParams.get('roomId'),url.searchParams.get('name'),await body(req,attachmentLimits.mediaBytes),url.searchParams.get('taskId')||''));}catch(error){return send(res,error.status||(error.message==='too_large'?413:400),{error:error.message==='too_large'?'El archivo supera 200 MB.':error.message});}}
 if(path==='/api/transcribe'){
 if(transcribing)return send(res,409,{error:'Ya hay una transcripción en curso.'});
-transcribing=true;let audio;try{const bytes=await body(req,8*1024*1024);audio=join(DATA,randomUUID()+'.webm');writeFileSync(audio,bytes,{mode:0o600});const transcribeBin=process.env.RONDADESK_TRANSCRIBE_BIN||'';if(!transcribeBin)return send(res,503,{error:'Transcripción local no configurada (define RONDADESK_TRANSCRIBE_BIN).'});const p=runProcess(transcribeBin,[audio,'--timeout','90'],'',100000);const result=JSON.parse(await p.promise);if(result.error)throw Error('transcription');return send(res,200,{text:result.transcript});}finally{if(audio&&existsSync(audio))unlinkSync(audio);transcribing=false;}}
+transcribing=true;let audio;try{const bytes=await body(req,8*1024*1024);audio=join(DATA,randomUUID()+'.webm');writeFileSync(audio,bytes,{mode:0o600});const p=runProcess(process.env.RONDADESK_TRANSCRIBE_BIN||join(ROOT,'transcribe','transcribe'),[audio,'--timeout','90'],'',100000);const result=JSON.parse(await p.promise);if(result.error)throw Error('transcription');return send(res,200,{text:result.transcript});}catch(error){if(error.message==='too_large')throw error;return send(res,503,{error:'No se pudo transcribir. El dictado local necesita faster-whisper y ffmpeg: consulta ONBOARDING.md.'});}finally{if(audio&&existsSync(audio))unlinkSync(audio);transcribing=false;}}
 const data=JSON.parse((await body(req,path.startsWith('/api/settings/')||path.startsWith('/api/boards/')?150000:30000)).toString());
 if(path.startsWith('/api/notifications/')){try{return send(res,200,await notifications.post(path,data));}catch(error){return send(res,error.status||400,{error:error.message});}}
 if(path.startsWith('/api/workflows/')){try{return send(res,200,await workflows.post(path.slice('/api/workflows/'.length),data));}catch(error){return send(res,error.status||400,error.current||{error:error.message});}}
@@ -739,7 +738,7 @@ const messageId=randomUUID();let attachmentIds;try{attachmentIds=attachments.att
 lastStarts.set(room.id,Date.now());room.messages.push({id:messageId,role:'user',text,time:Date.now(),...(attachmentIds.length?{attachments:attachmentIds}:{})});db.requests.push(data.requestId);db.requests=db.requests.slice(-500);persist();
 if(directInvites.length){
  room.invitations??=[];
- for(const target of directInvites)if(agents[target].available&&!room.invitations.some(i=>i.target===target&&i.status==='pending')&&room.invitations.length<200)room.invitations.push({id:randomUUID(),author:room.agentId,target,reason:'el dueño ha mencionado directamente a '+agents[target].name+' desde esta conversación individual.',messageId,status:'pending',createdAt:Date.now(),ownerRequested:true});
+ for(const target of directInvites)if(agents[target].available&&!room.invitations.some(i=>i.target===target&&i.status==='pending')&&room.invitations.length<200)room.invitations.push({id:randomUUID(),author:room.agentId,target,reason:'El dueño ha mencionado directamente a '+agents[target].name+' desde esta conversación individual.',messageId,status:'pending',createdAt:Date.now(),ownerRequested:true});
  persist();return send(res,202,{ok:true,invitations:directInvites});
 }
 if(selected.length)void round(room,selected,[],{parallel:data.parallel===true&&!room.agentId&&selected.length>1});return send(res,202,{ok:true});}
@@ -749,10 +748,8 @@ send(res,404,{error:'No encontrado.'});
 }catch(err){if(!res.headersSent)send(res,err.message==='too_large'?413:400,{error:err.message==='too_large'?'El archivo o mensaje es demasiado grande.':'No se pudo completar la solicitud. Conserva tu texto y vuelve a intentarlo.'});else res.end();}});
 server.on('upgrade',(req,socket,head)=>{
  const path=new URL(req.url,'http://localhost').pathname;
- if(path!=='/api/v1/terminal/attach'||req.headers['tailscale-user-login']!==OWNER||!ORIGINS.has(req.headers.origin)){socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');return;}
- const up=http.request({hostname:'127.0.0.1',port:Number(process.env.RONDADESK_TOOLS_PORT||4175),path:req.url,headers:{...req.headers,'x-forwarded-proto':'https'}});
- up.on('upgrade',(response,peer,chunk)=>{socket.write('HTTP/1.1 101 Switching Protocols\r\n'+Object.entries(response.headers).map(([k,v])=>k+': '+v).join('\r\n')+'\r\n\r\n');if(chunk.length)socket.write(chunk);if(head.length)peer.write(head);peer.pipe(socket);socket.pipe(peer);socket.on('error',()=>peer.destroy());peer.on('error',()=>socket.destroy());socket.on('close',()=>peer.destroy());});
- up.on('response',response=>{socket.end('HTTP/1.1 '+response.statusCode+' Rejected\r\nConnection: close\r\n\r\n');response.resume();});up.on('error',()=>socket.destroy());up.end();
+ if(path!=='/api/v1/terminal/attach'||!isOwner(req)||!ORIGINS.has(req.headers.origin)){socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');return;}
+ localTools.upgrade(req,socket,head);
 });
-server.listen(PORT,'127.0.0.1',()=>console.log(`RondaDesk Lab listening on loopback:${PORT}`));
-process.on('SIGTERM',()=>{jobs.close();for(const w of workers.values())w.runtime.cancel();for(const active of rounds.values())cancelRound(active);for(const client of liveClients)client.end();persist();server.close(()=>process.exit(0));});
+server.listen(PORT,'127.0.0.1',()=>console.log(`RondaDesk escucha en loopback:${PORT} · abre ${ORIGIN}`));
+process.on('SIGTERM',()=>{localTools.close();jobs.close();for(const w of workers.values())w.runtime.cancel();for(const active of rounds.values())cancelRound(active);for(const client of liveClients)client.end();persist();server.close(()=>process.exit(0));});

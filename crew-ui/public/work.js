@@ -3,7 +3,7 @@
  const el=(tag,text,className)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;return node;};
  const room=()=>state?.rooms?.find(item=>item.id===roomId)||null;
  const agentName=id=>state?.agents?.[id]?.name||id;
- const colorVar=id=>state?.agents?.[id]?(id==='specialist'||id==='bro'?id:state.agents[id].platform||id):'room';
+ const colorVar=id=>state?.agents?.[id]?(id==='specialist'||id==='analyst'?id:state.agents[id].platform||id):'room';
  const elapsed=(from,to=Date.now())=>{const s=Math.max(0,Math.round((to-from)/1000));return s<60?s+' s':s<3600?Math.floor(s/60)+' min '+String(s%60).padStart(2,'0')+' s':Math.floor(s/3600)+' h '+String(Math.floor(s%3600/60)).padStart(2,'0')+' min';};
  const activeStatus=status=>['queued','starting','running','stopping'].includes(status);
 

@@ -1,9 +1,9 @@
 const spaceInfo={
- openclaw:{title:'OpenClaw',tag:'TUS AGENTES',description:'Habla con Atlas o Atlas, con su identidad, memoria y herramientas habituales.',prompts:['Ayúdame a ordenar mis prioridades.','Cuestiona este plan antes de ejecutarlo.']},
+ openclaw:{title:'OpenClaw',tag:'TUS AGENTES',description:'Habla con tus agentes de OpenClaw, con su identidad, memoria y herramientas habituales.',prompts:['Ayúdame a ordenar mis prioridades.','Cuestiona este plan antes de ejecutarlo.']},
  hermes:{title:'Hermes',tag:'TUS AGENTES',description:'Elige un agente con chat directo. Cada perfil conserva su identidad y capacidades.',prompts:['Explora distintas maneras de resolver esto.','Encuentra los supuestos que debería comprobar.']},
- codex:{title:'OpenAI · Codex',tag:'IDEAS Y TRABAJO TÉCNICO',description:'Tu cuenta ChatGPT mediante Codex. Acceso total, sin aprobaciones: puede modificar archivos y ejecutar comandos sin pedir confirmación. Los chats de ChatGPT no se importan.',prompts:['Revisa este código y explícame los riesgos.','Convierte esta idea en pasos pequeños.']},
- claude:{title:'Claude Code',tag:'ESCRIBIR Y REVISAR',description:'Tu cuenta Claude mediante Claude Code. Conserva su modo configurado dontAsk: ejecuta herramientas permitidas sin preguntas de permiso; las operaciones no permitidas por sus reglas se deniegan.',prompts:['Revisa este texto para que sea claro y directo.','¿Qué ángulo estoy pasando por alto?']},
- antigravity:{title:'Gemini',tag:'GOOGLE AI ULTRA · ANTIGRAVITY',description:'Tu cuenta de Google mediante Antigravity. Acceso total sin aprobaciones (modo auto; puedes cambiar a plan o accept-edits en Opciones). Incluye búsqueda web, generación de imágenes, Gems y Canvas. Los chats de la app Gemini no se importan.',prompts:['Genera una imagen de ','Investiga a fondo (Deep Research) sobre ','Dame una segunda opinión sobre este plan.','Explícame este error y cómo comprobar la causa.']}
+ codex:{title:'OpenAI · Codex',tag:'IDEAS Y TRABAJO TÉCNICO',description:'Tu cuenta ChatGPT mediante Codex. Trabaja en su carpeta y pide aprobación para lo demás, salvo que actives el acceso total en .env. Los chats de ChatGPT no se importan.',prompts:['Revisa este código y explícame los riesgos.','Convierte esta idea en pasos pequeños.']},
+ claude:{title:'Claude Code',tag:'ESCRIBIR Y REVISAR',description:'Tu cuenta Claude mediante Claude Code. Respeta el modo de permisos y las reglas que ya tengas configuradas en Claude Code.',prompts:['Revisa este texto para que sea claro y directo.','¿Qué ángulo estoy pasando por alto?']},
+ antigravity:{title:'Gemini',tag:'GOOGLE · ANTIGRAVITY',description:'Tu cuenta de Google mediante Antigravity. Pide aprobación para acciones irreversibles; puedes cambiar el modo en Opciones. Incluye búsqueda web, generación de imágenes, Gems y Canvas. Los chats de la app Gemini no se importan.',prompts:['Genera una imagen de ','Investiga a fondo (Deep Research) sobre ','Dame una segunda opinión sobre este plan.','Explícame este error y cómo comprobar la causa.']}
 };
 // El botón «Gemini» nombra al agente; su espacio, como los demás, se identifica por la plataforma.
 const spaceAlias={gemini:'antigravity'};
@@ -195,7 +195,7 @@ function homeWorkingItems(){
   return {key:'working:'+id,title:room.title,detail,room,agent:active?.agent||background[0]?.agent||room.agentId};
  }).filter(Boolean);
 }
-const homeAgentColor=(node,id)=>{const agent=state.agents[id];if(agent)node.style.setProperty('--agent','var(--'+(id==='specialist'||id==='bro'?id:agent.platform||id)+')');};
+const homeAgentColor=(node,id)=>{const agent=state.agents[id];if(agent)node.style.setProperty('--agent','var(--'+(id==='specialist'||id==='analyst'?id:agent.platform||id)+')');};
 const homeRoomDetail=(room,now)=>[homeRoomWith(room),homeWhen(homeRoomTime(room),now)].filter(Boolean).join(' · ');
 const homeOpenRooms=()=>state.rooms.filter(room=>!room.closedAt).sort((a,b)=>homeRoomTime(b)-homeRoomTime(a));
 function homeTeam(){

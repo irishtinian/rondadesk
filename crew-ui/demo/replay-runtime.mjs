@@ -1,7 +1,7 @@
 // Adaptador «replay»: misma interfaz que native-runtime.mjs (launchNative) pero sin modelos, claves ni procesos.
 // Reproduce las respuestas del guion demo-fixtures/scenario.json con sus tiempos: texto por trozos, herramientas
 // en curso, relevos [[llamar:…]] y un trabajo largo que entrega el PDF ficticio por el socket interno de trabajos.
-// Contrato común de adaptadores: ver demo/ADAPTERS.md.
+// Contrato común de adaptadores: ver adapters/ADAPTERS.md.
 import {readFileSync} from 'node:fs';
 import net from 'node:net';
 import {join} from 'node:path';
@@ -25,7 +25,7 @@ function startJob(root,ticket,job){
   socket.setEncoding('utf8');socket.setTimeout(10000,()=>socket.destroy(Error('timeout')));
   socket.on('connect',()=>socket.write(JSON.stringify({op:'start',ticket,name:job.name,cwd:join(root,'demo-out'),
    outputs:[join(root,'demo-out',job.outputFilename)],timeoutMinutes:5,continueAgent:false,
-   command:['/usr/bin/python3',join(root,'demo-fixtures','demo-job.py'),JSON.stringify({steps:job.steps,durationMs:job.durationMs,source:join(root,'demo-fixtures',job.outputFilename),output:join(root,'demo-out',job.outputFilename)})]})+'\n'));
+   command:[process.env.RONDADESK_PYTHON||'python3',join(root,'demo-fixtures','demo-job.py'),JSON.stringify({steps:job.steps,durationMs:job.durationMs,source:join(root,'demo-fixtures',job.outputFilename),output:join(root,'demo-out',job.outputFilename)})]})+'\n'));
   socket.on('data',chunk=>{reply+=chunk;if(reply.includes('\n')){socket.end();try{const parsed=JSON.parse(reply);parsed.ok?resolve(parsed.job):reject(Error(parsed.error));}catch(error){reject(error);}}});
   socket.on('error',reject);
  });

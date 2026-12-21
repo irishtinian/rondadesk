@@ -1,184 +1,184 @@
 {
-  "checkedAt": "2026-12-16",
-  "defaults": {},
-  "codex": [
-    {
-      "value": "gpt-6.3-astra",
-      "label": "GPT-6.3-Astra"
-    },
-    {
-      "value": "gpt-6.2-astra",
-      "label": "GPT-6.2-Astra"
-    },
-    {
-      "value": "gpt-6.2-sol",
-      "label": "GPT-6.2-Sol"
-    },
-    {
-      "value": "gpt-6.1-terra",
-      "label": "GPT-6.1 Terra"
-    },
-    {
-      "value": "gpt-6.1-sol",
-      "label": "GPT-6.1-Sol"
-    },
-    {
-      "value": "gpt-6-astra",
-      "label": "GPT-6-Astra"
-    },
-    {
-      "value": "gpt-6-sol",
-      "label": "GPT-6-Sol"
-    },
-    {
-      "value": "gpt-6-luna",
-      "label": "GPT-6-Luna"
-    },
-    {
-      "value": "gpt-5.6-luna",
-      "label": "GPT-5.6-Luna"
-    }
-  ],
-  "claude": [
-    {
-      "value": "fable[1m]",
-      "label": "Fable 5.2"
-    },
-    {
-      "value": "opus",
-      "label": "Opus 5.5"
-    },
-    {
-      "value": "sonnet",
-      "label": "Sonnet 5.5"
-    },
-    {
-      "value": "haiku",
-      "label": "Haiku 5.5"
-    },
-    {
-      "value": "claude-opus-4-8",
-      "label": "Opus 4.8"
-    }
-  ],
-  "gemini": [
-    {
-      "value": "gemini-4-neon-xhigh",
-      "label": "Gemini 4 Neon · razonamiento extra"
-    },
-    {
-      "value": "gemini-4-neon-high",
-      "label": "Gemini 4 Neon · alto"
-    },
-    {
-      "value": "gemini-4-neon-medium",
-      "label": "Gemini 4 Neon · medio"
-    },
-    {
-      "value": "gemini-4-neon-low",
-      "label": "Gemini 4 Neon · bajo"
-    },
-    {
-      "value": "gemini-4-carbon-high",
-      "label": "Gemini 4 Carbon · alto"
-    },
-    {
-      "value": "gemini-4-carbon-medium",
-      "label": "Gemini 4 Carbon · medio"
-    },
-    {
-      "value": "gemini-4-carbon-low",
-      "label": "Gemini 4 Carbon · bajo"
-    },
-    {
-      "value": "gemini-4-hydrogen-xhigh",
-      "label": "Gemini 4 Hydrogen · razonamiento extra"
-    },
-    {
-      "value": "gemini-4-hydrogen-high",
-      "label": "Gemini 4 Hydrogen · alto"
-    },
-    {
-      "value": "gemini-4-hydrogen-medium",
-      "label": "Gemini 4 Hydrogen · medio"
-    },
-    {
-      "value": "gemini-4-hydrogen-low",
-      "label": "Gemini 4 Hydrogen · bajo"
-    },
-    {
-      "value": "gemini-pro-orchestrator-neon",
-      "label": "Orquestador (Neon)"
-    },
-    {
-      "value": "gemini-pro-orchestrator",
-      "label": "Orquestador (Carbon)"
-    },
-    {
-      "value": "gemini-pro-orchestrator-argon",
-      "label": "Orquestador (Argon)"
-    }
-  ],
-  "openclaw": [
-    {
-      "value": "openai/gpt-6.3-astra",
-      "label": "GPT-6.3 Astra · frontier"
-    },
-    {
-      "value": "anthropic/claude-opus-5-5",
-      "label": "Claude Opus 5.5 · frontier"
-    },
-    {
-      "value": "anthropic/claude-fable-5-2",
-      "label": "Claude Fable 5.2 · frontier"
-    },
-    {
-      "value": "anthropic/claude-sonnet-5-5",
-      "label": "Claude Sonnet 5.5 · frontier"
-    },
-    {
-      "value": "google/gemini-4-neon",
-      "label": "Gemini 4 Neon · frontier"
-    },
-    {
-      "value": "google/gemini-4-carbon",
-      "label": "Gemini 4 Carbon · frontier"
-    },
-    {
-      "value": "google/gemini-4-hydrogen",
-      "label": "Gemini 4 Hydrogen · frontier"
-    },
-    {
-      "value": "xai/grok-4.7",
-      "label": "Grok 4.7 · frontier"
-    },
-    {
-      "value": "xai/grok-4.20-0309-reasoning",
-      "label": "Grok 4.20 · razonamiento"
-    },
-    {
-      "value": "openai/gpt-5.6-sol",
-      "label": "GPT-5.6-Sol · configurado"
-    },
-    {
-      "value": "xai/grok-4.6",
-      "label": "Grok 4.6 · configurado"
-    },
-    {
-      "value": "anthropic/claude-opus-4-8",
-      "label": "Claude Opus 4.8 · configurado"
-    }
-  ],
-  "hermes": [
-    {
-      "value": "claude-opus-5-5[1m]",
-      "label": "Claude Opus 5.5 · perfil actual",
-      "provider": "claude-subscription-directsdk-experimental"
-    },
-    {
-      "value": "grok-4.6",
-      "label": "Grok 4.6 · alternativa configurada",
-      "provider": "xai-oauth"
-    }
-  ]
+ "checkedAt": "2026-12-16",
+ "defaults": {},
+ "codex": [
+  {
+   "value": "gpt-6.3-astra",
+   "label": "GPT-6.3-Astra"
+  },
+  {
+   "value": "gpt-6.2-astra",
+   "label": "GPT-6.2-Astra"
+  },
+  {
+   "value": "gpt-6.2-sol",
+   "label": "GPT-6.2-Sol"
+  },
+  {
+   "value": "gpt-6.1-terra",
+   "label": "GPT-6.1 Terra"
+  },
+  {
+   "value": "gpt-6.1-sol",
+   "label": "GPT-6.1-Sol"
+  },
+  {
+   "value": "gpt-6-astra",
+   "label": "GPT-6-Astra"
+  },
+  {
+   "value": "gpt-6-sol",
+   "label": "GPT-6-Sol"
+  },
+  {
+   "value": "gpt-6-luna",
+   "label": "GPT-6-Luna"
+  },
+  {
+   "value": "gpt-5.6-luna",
+   "label": "GPT-5.6-Luna"
+  }
+ ],
+ "claude": [
+  {
+   "value": "fable[1m]",
+   "label": "Fable 5.2"
+  },
+  {
+   "value": "opus",
+   "label": "Opus 5.5"
+  },
+  {
+   "value": "sonnet",
+   "label": "Sonnet 5.5"
+  },
+  {
+   "value": "haiku",
+   "label": "Haiku 5.5"
+  },
+  {
+   "value": "claude-opus-4-8",
+   "label": "Opus 4.8"
+  }
+ ],
+ "gemini": [
+  {
+   "value": "gemini-4-neon-xhigh",
+   "label": "Gemini 4 Neon · razonamiento extra"
+  },
+  {
+   "value": "gemini-4-neon-high",
+   "label": "Gemini 4 Neon · alto"
+  },
+  {
+   "value": "gemini-4-neon-medium",
+   "label": "Gemini 4 Neon · medio"
+  },
+  {
+   "value": "gemini-4-neon-low",
+   "label": "Gemini 4 Neon · bajo"
+  },
+  {
+   "value": "gemini-4-carbon-high",
+   "label": "Gemini 4 Carbon · alto"
+  },
+  {
+   "value": "gemini-4-carbon-medium",
+   "label": "Gemini 4 Carbon · medio"
+  },
+  {
+   "value": "gemini-4-carbon-low",
+   "label": "Gemini 4 Carbon · bajo"
+  },
+  {
+   "value": "gemini-4-hydrogen-xhigh",
+   "label": "Gemini 4 Hydrogen · razonamiento extra"
+  },
+  {
+   "value": "gemini-4-hydrogen-high",
+   "label": "Gemini 4 Hydrogen · alto"
+  },
+  {
+   "value": "gemini-4-hydrogen-medium",
+   "label": "Gemini 4 Hydrogen · medio"
+  },
+  {
+   "value": "gemini-4-hydrogen-low",
+   "label": "Gemini 4 Hydrogen · bajo"
+  },
+  {
+   "value": "gemini-pro-orchestrator-neon",
+   "label": "Orquestador (Neon)"
+  },
+  {
+   "value": "gemini-pro-orchestrator",
+   "label": "Orquestador (Carbon)"
+  },
+  {
+   "value": "gemini-pro-orchestrator-argon",
+   "label": "Orquestador (Argon)"
+  }
+ ],
+ "openclaw": [
+  {
+   "value": "openai/gpt-6.3-astra",
+   "label": "GPT-6.3 Astra"
+  },
+  {
+   "value": "anthropic/claude-opus-5-5",
+   "label": "Claude Opus 5.5"
+  },
+  {
+   "value": "anthropic/claude-fable-5-2",
+   "label": "Claude Fable 5.2"
+  },
+  {
+   "value": "anthropic/claude-sonnet-5-5",
+   "label": "Claude Sonnet 5.5"
+  },
+  {
+   "value": "google/gemini-4-neon",
+   "label": "Gemini 4 Neon"
+  },
+  {
+   "value": "google/gemini-4-carbon",
+   "label": "Gemini 4 Carbon"
+  },
+  {
+   "value": "google/gemini-4-hydrogen",
+   "label": "Gemini 4 Hydrogen"
+  },
+  {
+   "value": "xai/grok-4.7",
+   "label": "Grok 4.7"
+  },
+  {
+   "value": "xai/grok-4.20-0309-reasoning",
+   "label": "Grok 4.20 · razonamiento"
+  },
+  {
+   "value": "openai/gpt-5.6-sol",
+   "label": "GPT-5.6-Sol"
+  },
+  {
+   "value": "xai/grok-4.6",
+   "label": "Grok 4.6"
+  },
+  {
+   "value": "anthropic/claude-opus-4-8",
+   "label": "Claude Opus 4.8"
+  }
+ ],
+ "hermes": [
+  {
+   "value": "claude-opus-5-5",
+   "label": "Claude Opus 5.5",
+   "provider": "anthropic"
+  },
+  {
+   "value": "grok-4.6",
+   "label": "Grok 4.6",
+   "provider": "xai"
+  }
+ ]
 }

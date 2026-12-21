@@ -22,5 +22,5 @@ EXPOSE 4399
 HEALTHCHECK --interval=15s --timeout=3s --start-period=10s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:'+(process.env.DEMO_PORT||4399)+'/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 
-# Runs isolated Demo Replay Mode by default (zero API keys, zero external processes)
+# Demo aislada: sin claves ni agentes reales. El modo real usa las CLI del equipo, así que se ejecuta fuera de Docker.
 CMD ["node", "crew-ui/demo/start-demo.mjs"]

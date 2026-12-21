@@ -1,6 +1,7 @@
 // Gemini / Antigravity panel backend for RondaDesk:
 // - Read-only inventory of local Antigravity skills, rules, plugins, and MCP servers (redacted, no secrets).
 // - Persistent user-defined Gems (custom instruction presets) stored in data/gemini-gems.json.
+import {findBin} from './runtime-paths.mjs';
 import {existsSync,mkdirSync,readFileSync,readdirSync,renameSync,statSync,writeFileSync} from 'node:fs';
 import {homedir} from 'node:os';
 import {join,basename} from 'node:path';
@@ -191,7 +192,7 @@ function runAgyPlugins(binary){
  }));
 }
 
-export function createGeminiPanel({root,dataDir:customDataDir,home=homedir(),agyBin=join(home,'.local','bin','agy')}){
+export function createGeminiPanel({root,dataDir:customDataDir,home=homedir(),agyBin=findBin('agy',{home})||join(home,'.local','bin','agy')}){
  const dataDir=customDataDir||join(root,'data');
  mkdirSync(dataDir,{recursive:true,mode:0o700});
  const gemsFile=join(dataDir,'gemini-gems.json');

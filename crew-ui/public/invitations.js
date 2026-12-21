@@ -4,7 +4,7 @@ function renderInvitations(room){
  const expanded=panel.querySelector('details')?.open;panel.replaceChildren();panel.hidden=!items.length;if(panel.hidden)return;
  const el=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n;};panel.append(el('h3','Invitaciones a la sala'));
  const history=document.createElement('details');history.open=!!expanded;history.append(el('summary','Invitaciones anteriores'));
- for(const invite of items){const target=state.agents[invite.target]?.name||invite.target,author=state.agents[invite.author]?.name||invite.author,card=el('article','');card.className='claw-card';card.append(el('h4',invite.ownerRequested?'el dueño quiere invitar a '+target:author+' propone invitar a '+target),el('p',invite.reason));
+ for(const invite of items){const target=state.agents[invite.target]?.name||invite.target,author=state.agents[invite.author]?.name||invite.author,card=el('article','');card.className='claw-card';card.append(el('h4',invite.ownerRequested?'El dueño quiere invitar a '+target:author+' propone invitar a '+target),el('p',invite.reason));
   if(invite.status==='pending'){
    const permissionNotice=state.agents[invite.target]?.permissionNotice;
    if(permissionNotice)card.append(el('p',permissionNotice));

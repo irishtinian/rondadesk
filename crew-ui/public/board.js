@@ -79,7 +79,7 @@ function boardDraw(){
    const open=boardButton(task.title,()=>boardOpenTask(task.id),'board-card-open');open.dataset.boardFocus='task-'+task.id;open.setAttribute('aria-label','Abrir tarea: '+task.title);card.append(open);
    if(task.desc)card.append(boardNode('p',task.desc,'board-card-desc'));
    const assigneeMeta=boardNode('p',undefined,'board-card-meta');
-   if(task.assignee){const dot=boardNode('span',undefined,'board-card-dot');const colorId=task.assignee==='specialist'||task.assignee==='bro'?task.assignee:state?.agents?.[task.assignee]?.platform||task.assignee;dot.style.setProperty('--agent','var(--'+colorId+')');assigneeMeta.append(dot);}
+   if(task.assignee){const dot=boardNode('span',undefined,'board-card-dot');const colorId=task.assignee==='specialist'||task.assignee==='analyst'?task.assignee:state?.agents?.[task.assignee]?.platform||task.assignee;dot.style.setProperty('--agent','var(--'+colorId+')');assigneeMeta.append(dot);}
    assigneeMeta.append(document.createTextNode(boardAgentName(task.assignee)));
    card.append(assigneeMeta);
    if(task.blocked)card.append(boardNode('span','Espera a sus dependencias','board-badge'));

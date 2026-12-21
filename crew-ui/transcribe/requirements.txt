@@ -1,0 +1,13 @@
+# Dependencias del worker de transcripción.
+# Instalar con el MISMO intérprete que usará el worker:
+#   /usr/bin/python3 -m pip install --user -r crew-ui/transcribe/requirements.txt
+# El modelo no se descarga en tiempo de ejecución: debe existir en la caché local
+# (~/.cache/huggingface/hub/models--Systran--faster-whisper-small) o en la ruta
+# indicada por RONDADESK_WHISPER_MODEL.
+faster-whisper==1.2.1
+ctranslate2==4.8.1
+onnxruntime==1.24.3
+tokenizers==0.23.1
+huggingface_hub==1.5.0
+
+# Requiere además ffprobe/ffmpeg en el sistema (paquete ffmpeg).

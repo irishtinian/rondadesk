@@ -3,6 +3,8 @@ import {join,resolve,basename} from 'node:path';
 import {copyFile} from 'node:fs/promises';
 import {randomUUID,createHash} from 'node:crypto';
 import {spawn} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {PYTHON,findBin} from './runtime-paths.mjs';
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export const attachmentLimits={fileBytes:20*1024*1024,mediaBytes:200*1024*1024,resultMediaBytes:2*1024*1024*1024,textBytes:2*1024*1024,perMessage:4,perRoom:100,roomBytes:8*1024*1024*1024,totalBytes:40*1024*1024*1024};
@@ -11,13 +13,13 @@ export const attachmentLimits={fileBytes:20*1024*1024,mediaBytes:200*1024*1024,r
 // Vídeo, audio y comprimidos (zip, rar, 7z) admiten más que 20 MB: 200 MB lo que sube el dueño y 2 GB los resultados de los agentes.
 const isMedia=mime=>/^(video|audio)\//.test(mime||''),isArchive=mime=>/^application\/(zip|vnd\.rar|x-7z-compressed)$/.test(mime||''),isLarge=mime=>isMedia(mime)||isArchive(mime),maxFor=item=>isLarge(item?.mime)?(item.kind==='result'?attachmentLimits.resultMediaBytes:attachmentLimits.mediaBytes):attachmentLimits.fileBytes;
 const hashFile=path=>new Promise((done,reject)=>{const digest=createHash('sha256'),stream=createReadStream(path);stream.on('data',chunk=>digest.update(chunk));stream.on('error',reject);stream.on('end',()=>done(digest.digest('hex')));});
-// Transcripción local (faster-whisper del backend heredado) de los primeros 15 minutos de audio. Nunca sale del PC.
-const FFMPEG='/usr/bin/ffmpeg',TRANSCRIBE_SECONDS=900;
+// Transcripción local (faster-whisper) de los primeros 15 minutos de audio. Nunca sale del PC.
+const TRANSCRIBER=fileURLToPath(new URL('./transcribe/transcribe',import.meta.url)),FFMPEG=findBin('ffmpeg')||'/usr/bin/ffmpeg',TRANSCRIBE_SECONDS=900;
 function runTool(bin,args,timeout){return new Promise(resolveRun=>{let out='';let child;try{child=spawn(bin,args,{stdio:['ignore','pipe','ignore'],detached:true});}catch{return resolveRun({code:-1,out});}
  const timer=setTimeout(()=>{try{process.kill(-child.pid,'SIGKILL');}catch{}},timeout);child.stdout.setEncoding('utf8');child.stdout.on('data',text=>{if(out.length<2e6)out+=text;});
  child.on('error',()=>{clearTimeout(timer);resolveRun({code:-1,out});});child.on('close',code=>{clearTimeout(timer);resolveRun({code,out});});});}
 async function transcribe(path,folder,id,duration){
- const audio=join(folder,id+'.audio.flac'),worker=process.env.RONDADESK_TRANSCRIBE_BIN||'';
+ const audio=join(folder,id+'.audio.flac'),worker=process.env.RONDADESK_TRANSCRIBE_BIN||TRANSCRIBER;
  try{
   const cut=await runTool(FFMPEG,['-v','error','-nostdin','-i',path,'-vn','-t',String(TRANSCRIBE_SECONDS),'-ac','1','-ar','16000','-c:a','flac','-n',audio],120000);
   if(cut.code!==0||!existsSync(audio))return {warning:'No se pudo extraer el audio para transcribirlo; el original se conserva.'};
@@ -36,7 +38,7 @@ function safeRead(path,max){noLink(path);const initial=lstatSync(path);if(!initi
 function exclusive(path,bytes){const fd=openSync(path,constants.O_WRONLY|constants.O_CREAT|constants.O_EXCL|constants.O_NOFOLLOW,0o600);try{writeFileSync(fd,bytes);}finally{closeSync(fd);}}
 function directory(path){if(!existsSync(path))mkdirSync(path,{mode:0o700});noLink(path);if(!lstatSync(path).isDirectory())throw fail('Almacén de archivos no válido.');return path;}
 function inspect(root,path,folder,id,mediaLimit=attachmentLimits.mediaBytes,name=''){return new Promise((resolveResult,reject)=>{
- const child=spawn('/usr/bin/python3',[join(root,'attachment_cli.py')],{cwd:root,env:{...process.env,PYTHONDONTWRITEBYTECODE:'1'},stdio:['pipe','pipe','pipe']});let output='',settled=false;
+ const child=spawn(PYTHON,[join(root,'attachment_cli.py')],{cwd:root,env:{...process.env,PYTHONDONTWRITEBYTECODE:'1'},stdio:['pipe','pipe','pipe']});let output='',settled=false;
  const done=(error,result)=>{if(settled)return;settled=true;clearTimeout(timer);error?reject(error):resolveResult(result);};
  const timer=setTimeout(()=>{child.kill('SIGKILL');done(fail('La validación del archivo tardó demasiado. Reintenta con un archivo más pequeño.',413));},180000);
  child.stdout.setEncoding('utf8');child.stdout.on('data',text=>{output+=text;if(output.length>30000){child.kill('SIGKILL');done(fail('Respuesta de archivo no válida.'));}});child.stderr.resume();child.stdin.on('error',()=>{});

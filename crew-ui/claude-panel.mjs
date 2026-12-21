@@ -2,6 +2,7 @@
 // (skills, comandos, subagentes, plugins, servidores MCP, hooks y reglas). Solo lee disco: no lanza la CLI.
 // De los servidores MCP y los hooks se devuelve nombre y tipo, nunca argumentos, cabeceras ni variables de entorno.
 // El estado de MCP y conectores es aparte (getMcpHealth): lanza `claude mcp list`, que tarda unos segundos, y solo devuelve nombre y estado.
+import {findBin} from './runtime-paths.mjs';
 import {existsSync,readFileSync,readdirSync,statSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import {homedir} from 'node:os';
@@ -106,7 +107,7 @@ function scanRules(claudeDir){
  return found;
 }
 
-export function createClaudePanel({home=homedir(),claudeBin=join(home,'.local','bin','claude'),healthTtl=60000,healthTimeout=45000}={}){
+export function createClaudePanel({home=homedir(),claudeBin=findBin('claude',{home})||join(home,'.local','bin','claude'),healthTtl=60000,healthTimeout=45000}={}){
  const claudeDir=join(home,'.claude');
  let healthCache=null,healthRun=null;
  // Se ejecuta desde HOME (carpeta de confianza) para que la CLI arranque también los MCP stdio y no los deje «sin comprobar».

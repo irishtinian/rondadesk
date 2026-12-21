@@ -1,81 +1,107 @@
-# RondaDesk Onboarding Guide
+# Guía de puesta en marcha
 
-Start locally with zero keys, then connect your own AI runtime and optional mobile ops stack step by step.
+Cada nivel funciona por sí solo. Para en el que te baste.
 
-> **Prefer to delegate setup to an AI agent?** Hand this repository to Claude Code, Codex, Gemini, Cursor, OpenClaw, or Hermes and follow [AGENT_SETUP.md](./AGENT_SETUP.md). For a visual overview of the full stack, see [docs/RondaDesk-Capacidades.pdf](./docs/RondaDesk-Capacidades.pdf) and the [desktop demo video](./docs/media/rondadesk-demo-16x9.mp4).
+## Nivel 0 · Demo sin claves
 
----
+```bash
+npm start
+```
 
-## Level 0 · Local Demo Replay (zero accounts, zero keys)
+Abre <http://127.0.0.1:4399>. Se cierra con `Ctrl+C` y no deja datos. Otro puerto: `DEMO_PORT=4500 npm start`.
 
-1. Run with Node.js (22+):
+## Nivel 1 · Tus agentes en este equipo
+
+1. Instala lo básico (Debian/Ubuntu o WSL2):
    ```bash
-   npm start
+   sudo apt install python3 python3-pil poppler-utils ffmpeg 7zip
    ```
-   Or with Docker:
-   ```bash
-   docker compose up --build
-   ```
-2. Open `http://127.0.0.1:4399`.
-3. Every start runs inside a fresh temporary folder seeded with fictional fixtures and deletes it automatically on exit (`Ctrl+C`).
-4. Run the verification suite at any time:
-   ```bash
-   npm test
-   ```
-
----
-
-## Level 1 · Connect Your First Real Agent
-
-RondaDesk communicates with any agent runtime through a single function contract (`launchNative`), documented in [crew-ui/adapters/ADAPTERS.md](./crew-ui/adapters/ADAPTERS.md).
-
-This starter includes a working reference adapter at [crew-ui/adapters/example-adapter.mjs](./crew-ui/adapters/example-adapter.mjs) compatible with any **OpenAI-style HTTP endpoint** (such as local **Ollama**, LM Studio, vLLM, OpenAI, or OpenRouter).
-
-1. **Option A — Using `.env` (loaded automatically by `npm run start:live`):**
+2. Prepara la configuración y comprueba qué falta:
    ```bash
    cp .env.example .env
+   npm run doctor
    ```
-   Uncomment and set your local endpoint or provider values in `.env` (never commit `.env`), for example with local Ollama:
+3. Elige al menos un motor:
+
+   | Agente | Qué hace falta |
+   |---|---|
+   | Claude Code | CLI `claude` con la sesión iniciada |
+   | Codex | CLI `codex` con la sesión iniciada y `python3-websocket` |
+   | Gemini | CLI `agy` (Antigravity) con la sesión iniciada |
+   | Hermes | Instalado en `~/.hermes` |
+   | OpenClaw | Instalado, con su gateway en marcha y un agente vinculado |
+   | Cualquier otro modelo | `EXAMPLE_AGENT_API_URL` y `EXAMPLE_AGENT_MODEL` en `.env` |
+
+   Para empezar solo con Ollama:
    ```env
-   LAB_OWNER=you@local
-   LAB_ORIGIN=http://127.0.0.1:4399
    EXAMPLE_AGENT_API_URL=http://127.0.0.1:11434/v1/chat/completions
    EXAMPLE_AGENT_MODEL=llama3.2
    ```
-   Then start live mode:
+4. Arranca y abre <http://127.0.0.1:4399> en este mismo equipo:
    ```bash
    npm run start:live
    ```
-   *(Any variable explicitly exported in your shell takes precedence over `.env`. You can also point `RONDADESK_DATA_DIR` to a custom folder to store rooms, attachments, and `jobs.sock` together.)*
-2. **Option B — Exporting environment variables directly (no `.env` file needed):**
+
+Los agentes que no se puedan usar aparecen como no disponibles. Los que funcionan mediante la API lo indican en su ficha.
+
+**Permisos.** Por defecto Codex pide aprobación para salir de su carpeta, Gemini pregunta antes de lo irreversible y Claude respeta tu configuración. Se cambia en `.env`.
+
+**Varios agentes de la misma plataforma.** Copia lo que necesites de [participants.example.json](./crew-ui/participants.example.json) a `crew-ui/participants.json`: `nativeId` es el agente de OpenClaw y `profile`, el perfil de Hermes. Añade también sus modelos en `model-options.json`.
+
+### Herramientas opcionales
+
+- **Reportes:** `RONDADESK_REPORTS_DIR=/ruta/a/tus/notas`. Muestra las notas Markdown cuyo nombre o título incluya «informe», «reporte», «investigación»… o que lleven `report_kind: scout`, `research` o `internal` en su cabecera.
+- **Terminal:** `RONDADESK_TERMINAL=1`. Da acceso a una shell de este equipo.
+- **Dictado:** instala `crew-ui/transcribe/requirements.txt` y descarga el modelo una vez:
+  ```bash
+  python3 -m pip install --user -r crew-ui/transcribe/requirements.txt
+  python3 -c "from faster_whisper import WhisperModel; WhisperModel('small')"
+  ```
+- **Copias de seguridad:** `npm run backup` guarda las conversaciones y los archivos en `~/rondadesk-backups` (conserva 14).
+
+## Nivel 2 · Desde el móvil
+
+1. Instala [Tailscale](https://tailscale.com) en el equipo y en el móvil, con la misma cuenta.
+2. En `.env`:
+   ```env
+   LAB_ORIGIN=https://tu-equipo.example.ts.net
+   LAB_OWNER=el-correo-de-tu-cuenta-de-tailscale
+   ```
+3. Publica el servidor solo dentro de tu red y reinícialo:
    ```bash
-   export LAB_OWNER=you@local
-   export LAB_ORIGIN=http://127.0.0.1:4399
-   export EXAMPLE_AGENT_API_URL=http://127.0.0.1:11434/v1/chat/completions
-   export EXAMPLE_AGENT_MODEL=llama3.2
+   tailscale serve --bg http://127.0.0.1:4399
    npm run start:live
    ```
-   *(In live mode without Tailscale, put a local authenticated reverse proxy in front or pass the `Tailscale-User-Login` header matching `LAB_OWNER`.)*
-3. To connect full native runtimes (**OpenClaw**, **Hermes**, **Anthropic Claude Code**, **OpenAI Codex**, **Google Gemini / Antigravity**), implement the same `launchNative` contract in `crew-ui/native-runtime.mjs` per `crew-ui/adapters/ADAPTERS.md`.
+4. Abre esa dirección en el móvil y elige **Añadir a pantalla de inicio**.
 
----
+A partir de ahí también se entra por esa dirección desde el ordenador. **No uses Tailscale Funnel ni otro proxy público.**
 
-## Level 2 · Optional Mobile & Private Ops Stack
+**Avisos push.** Monta un servidor [ntfy](https://ntfy.sh) privado con acceso denegado por defecto y rellena las variables `MYCREW_NTFY_*`. Los avisos solo llevan un texto genérico y el enlace a la sala.
 
-Tailscale, ntfy, Termux, and Obsidian are **completely optional** — you do not need any of them to run RondaDesk locally.
+**Mantenerlo en marcha.** Un servicio de usuario de systemd, en `~/.config/systemd/user/rondadesk.service`:
 
-### 1. Tailscale (Private HTTPS from your phone, zero open router ports)
-- Keep RondaDesk listening on loopback (`127.0.0.1:4399`).
-- Expose it privately inside your tailnet with `tailscale serve --bg http://127.0.0.1:4399`.
-- Set `LAB_OWNER` to your Tailscale login email and `LAB_ORIGIN` to your private `https://<host>.<tailnet>.ts.net` origin.
-- **Security rule:** Never expose RondaDesk through a public proxy that lets untrusted callers spoof `Tailscale-User-Login`.
+```ini
+[Unit]
+Description=RondaDesk
+[Service]
+WorkingDirectory=%h/rondadesk
+ExecStart=/usr/bin/env npm run start:live
+Restart=on-failure
+[Install]
+WantedBy=default.target
+```
 
-### 2. Self-hosted `ntfy` (Private push alerts)
-- Run a private `ntfy` server behind Tailscale with default-deny access.
-- Configure `MYCREW_NTFY_URL`, `MYCREW_NTFY_TOPIC`, `MYCREW_NTFY_TOKEN`, `MYCREW_NTFY_PUBLIC_URL`, and a separate read-only phone account (`MYCREW_NTFY_PHONE_USER` / `MYCREW_NTFY_PHONE_PASSWORD`).
-- Alerts contain only generic status text and a `?room=<id>` link—never chat titles, prompts, or file contents.
+```bash
+systemctl --user enable --now rondadesk
+loginctl enable-linger "$USER"
+```
 
-### 3. Termux + Obsidian + Git Worktrees
-- **Termux (Android):** SSH over Tailscale to inspect service logs, run scripts, or manage repositories from your phone.
-- **Obsidian:** Store durable team decisions and checklists in a shared local Markdown vault.
-- **Git worktrees:** Give each concurrent coding agent its own branch and worktree to avoid overwriting concurrent edits.
+## Si algo falla
+
+| Síntoma | Causa habitual |
+|---|---|
+| «Abre RondaDesk en…» (401) | Has entrado por una dirección distinta de `LAB_ORIGIN` |
+| Un agente sale como no disponible | `npm run doctor` indica qué falta |
+| «Sesión caducada» | El servidor se reinició: recarga la página |
+| No se transcribe el dictado | Falta faster-whisper, ffmpeg o el modelo descargado |
+| El puerto está ocupado | Cambia `PORT` y `LAB_ORIGIN` |

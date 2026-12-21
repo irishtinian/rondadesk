@@ -1,0 +1,76 @@
+import assert from 'node:assert/strict';
+import {mkdtempSync,cpSync,readFileSync,writeFileSync,mkdirSync,symlinkSync,linkSync,readdirSync,rmSync,existsSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join,dirname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {randomUUID} from 'node:crypto';
+import {spawnSync} from 'node:child_process';
+import {createAttachments,attachmentLimits} from './attachments.mjs';
+
+const source=dirname(fileURLToPath(import.meta.url)),root=mkdtempSync(join(tmpdir(),'mycrewai-attachments-'));
+cpSync(join(source,'attachment_cli.py'),join(root,'attachment_cli.py'));
+const boardId=randomUUID(),room={id:randomUUID(),boardId,messages:[]},other={id:'legacy-room',boardId,messages:[]},reviewer={id:randomUUID(),boardId,messages:[]};
+const rooms=[room,other,reviewer],agents={codex:{platform:'codex'},hermes:{platform:'hermes'},claude:{platform:'claude'}};
+const api=createAttachments({root,getRooms:()=>rooms,agents});
+mkdirSync(join(root,'data','boards',boardId),{recursive:true});writeFileSync(join(root,'data','boards',boardId,'kanvas.json'),JSON.stringify({tasks:[{id:'T-1'},{id:'T-2'}]}));
+const outbox=(roomId,runId)=>join(root,'data','attachments',roomId,'outbox',runId);
+function pdf(pages=1){
+ const objects=['<< /Type /Catalog /Pages 2 0 R >>','', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
+ const kids=[];for(let i=0;i<pages;i++){const pageId=objects.length+1,streamId=pageId+1;const content=`BT /F1 12 Tf 40 100 Td (Fixture page ${i+1}) Tj ET`;kids.push(pageId+' 0 R');objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /Font << /F1 3 0 R >> >> /Contents ${streamId} 0 R >>`,`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);}objects[1]=`<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${pages} >>`;
+ let data='%PDF-1.4\n',offsets=[0];for(let i=0;i<objects.length;i++){offsets.push(Buffer.byteLength(data));data+=`${i+1} 0 obj\n${objects[i]}\nendobj\n`;}const xref=Buffer.byteLength(data);data+=`xref\n0 ${objects.length+1}\n0000000000 65535 f \n`+offsets.slice(1).map(offset=>String(offset).padStart(10,'0')+' 00000 n \n').join('')+`trailer << /Size ${objects.length+1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;return Buffer.from(data);
+}
+try{
+ assert.deepEqual(api.list('legacy-room').files,[]);
+ const text=await api.upload(room.id,'foto.png',Buffer.from('Texto real, no una imagen.'),'T-1');
+ assert.equal(text.mime,'text/plain');assert.equal(text.draft,true);assert.equal(text.taskId,'T-1');assert.equal(text.roomId,room.id);assert.ok(!JSON.stringify(text).includes(root));
+ const textFile=api.file(room.id,text.id);assert.equal(textFile.headers['X-Content-Type-Options'],'nosniff');assert.match(textFile.headers['Content-Security-Policy'],/sandbox/);assert.equal(readFileSync(textFile.path,'utf8'),'Texto real, no una imagen.');
+ const html=await api.upload(room.id,'evil.html',Buffer.from('<script>alert(document.cookie)</script>'));
+ assert.equal(api.file(room.id,html.id).mime,'text/plain');api.removeDraft(room.id,html.id);
+ await assert.rejects(api.upload(room.id,'bad.png',Buffer.from([137,80,78,71,13,10,26,10,0])),/validar|formato|imagen/i);
+ await assert.rejects(api.upload(room.id,'binary.bin',Buffer.from([0,1,2,255])),/texto|fotos/i);
+ await assert.rejects(api.upload(room.id,'big.txt',Buffer.alloc(attachmentLimits.fileBytes+1)),/20 MB/);
+ await assert.rejects(api.upload(room.id,'../escape.txt',Buffer.from('x')),/Nombre/);
+ await assert.rejects(api.upload(room.id,'unknown.txt',Buffer.from('x'),'T-NO'),/Tarea no encontrada/);
+ assert.throws(()=>api.file(other.id,text.id),/no encontrado/);
+ assert.throws(()=>api.attachDrafts(room,randomUUID(),[text.id,text.id]),/cuatro/);
+ assert.throws(()=>api.attachDrafts(room,randomUUID(),[randomUUID()]),/no encontrado/);
+ const messageId=randomUUID();assert.deepEqual(api.attachDrafts(room,messageId,[text.id]),[text.id]);assert.equal(api.list(room.id).files[0].draft,true,'validation is atomic and does not consume a draft');
+ room.messages.push({id:messageId,role:'user',attachments:[text.id]});assert.equal(api.list(room.id).files[0].draft,false);assert.throws(()=>api.removeDraft(room.id,text.id),/Solo puedes/);
+ const pending=await api.upload(room.id,'pending.txt',Buffer.from('Do not send this draft.'));
+ const pngPath=join(root,'tiny.png');const made=spawnSync('/usr/bin/python3',['-c','from PIL import Image;import sys;Image.new("RGB",(20,20),"red").save(sys.argv[1])',pngPath]);assert.equal(made.status,0);
+ const image=await api.upload(room.id,'mobile.jpg',readFileSync(pngPath));assert.equal(image.mime,'image/png');assert.equal(api.file(room.id,image.id,true).mime,'image/jpeg');
+ const document=await api.upload(room.id,'proposal.pdf',pdf(4),'T-1');assert.equal(document.pages,4);assert.equal(api.file(room.id,document.id).forceDownload,true);assert.equal(api.file(room.id,document.id,true).mime,'image/jpeg');assert.ok(document.warnings.some(warning=>warning.includes('3 páginas')));
+ room.messages.push({id:randomUUID(),role:'user',attachments:[image.id,document.id]});
+ const runId=randomUUID(),prepared=await api.prepareTurn(room,'codex',runId);
+ assert.equal(prepared.attachments.length,3);assert.ok(!prepared.attachments.some(file=>file.id===pending.id));assert.equal(prepared.attachments.flatMap(file=>file.imagePaths).length,4);assert.ok(prepared.attachments.find(file=>file.id===document.id).textPath);assert.ok(existsSync(outbox(room.id,runId)));
+ const requestPath=join(root,'bridge-request.json');writeFileSync(requestPath,JSON.stringify({...prepared,prompt:'Inspect files'}));
+ const bridgeTest=spawnSync('/usr/bin/python3',['-c',`import json,sys,os\nsys.path.insert(0,sys.argv[1])\nimport native_bridge as bridge\nfrom pathlib import Path\nbridge.DATA=Path(sys.argv[2])/'data'\nreq=json.load(open(sys.argv[3]))\nassert len(bridge.native_codex_input(req))==5\nassert bridge.native_codex_input(req)[1]['type']=='localImage'\nassert bridge.native_user_content(req,'claude')[1]['source']['media_type']=='image/jpeg'\nassert bridge.native_user_content(req,'hermes')[1]['image_url']['url'].startswith('data:image/jpeg;base64,')\nassert bridge.native_user_content({'prompt':'plain'},'claude')=='plain'\nreq['attachments']=[{'imagePaths':['/etc/passwd']}]\ntry:bridge.attachment_images(req);raise AssertionError('unsafe path accepted')\nexcept RuntimeError:pass\nprint('native image input fixtures passed')`,source,root,requestPath],{timeout:15000,encoding:'utf8',env:{...process.env,PYTHONDONTWRITEBYTECODE:'1'}});assert.equal(bridgeTest.status,0,bridgeTest.stderr);assert.match(bridgeTest.stdout,/passed/);
+ writeFileSync(join(outbox(room.id,runId),'result.txt'),'Result ready');
+ const result=await api.finishTurn(room,'codex',runId,randomUUID(),'Done\n[[archivo:result.txt|Resultado|T-1]]');
+ assert.ok(existsSync(outbox(room.id,runId)),'scratch remains until native workers finish');assert.equal(result.results.length,1);assert.equal(result.results[0].kind,'result');assert.equal(result.results[0].taskId,'T-1');assert.match(result.text,/Archivo disponible/);
+ room.messages.push({id:randomUUID(),role:'assistant',attachments:result.results.map(file=>file.id)});
+ const repeated=await api.finishTurn(room,'codex',runId,randomUUID(),'[[archivo:result.txt|Resultado|T-1]]');assert.equal(repeated.results[0].id,result.results[0].id,'repeated final is idempotent');
+ const fenced=await api.finishTurn(room,'codex',runId,randomUUID(),'````text\n```\n[[archivo:result.txt]]\n````\n> [[archivo:result.txt]]');assert.equal(fenced.results.length,0);
+ await api.prepareTurn(room,'codex',runId);const fifo=join(outbox(room.id,runId),'pipe.txt');assert.equal(spawnSync('/usr/bin/mkfifo',[fifo]).status,0);const rejectedPipe=await api.finishTurn(room,'codex',runId,randomUUID(),'[[archivo:pipe.txt]]');assert.equal(rejectedPipe.warnings.length,1);
+ const outside=join(root,'private.txt');writeFileSync(outside,'Must stay private');symlinkSync(outside,join(outbox(room.id,runId),'symlink.txt'));linkSync(outside,join(outbox(room.id,runId),'hardlink.txt'));
+ const unsafe=await api.finishTurn(room,'codex',runId,randomUUID(),'[[archivo:../private.txt]]\n[[archivo:symlink.txt]]\n[[archivo:hardlink.txt]]\n[[archivo:missing.txt]]');assert.equal(unsafe.results.length,0);assert.equal(unsafe.warnings.length,4);api.discardTurn(room.id,runId);assert.ok(!existsSync(outbox(room.id,runId)));assert.ok(existsSync(outside),'cleanup never follows output links');assert.ok(!unsafe.text.includes('Must stay private'));
+ const readRun=randomUUID(),review=await api.prepareTurn(reviewer,'claude',readRun,0,{sourceRoomId:room.id,readOnly:true});
+ assert.equal(review.attachments.length,4);assert.ok(review.attachments.every(file=>file.roomId===room.id));assert.ok(!review.attachments.some(file=>file.id===pending.id));assert.ok(!review.prompt.includes('[[archivo:'));assert.ok(!existsSync(outbox(reviewer.id,readRun)));
+ const taskReview=await api.prepareTurn(reviewer,'codex',randomUUID(),0,{sourceRoomId:room.id,sourceTaskId:'T-1',readOnly:true});assert.equal(taskReview.attachments.length,3);assert.ok(!taskReview.attachments.some(file=>file.id===image.id));
+ api.linkTask(room.id,text.id,'T-2');assert.equal(api.list(room.id).files.find(file=>file.id===text.id).taskId,'T-2');api.linkTask(room.id,text.id,'');assert.equal(api.list(room.id).files.find(file=>file.id===text.id).taskId,undefined);
+ const reload=createAttachments({root,getRooms:()=>rooms,agents});assert.ok(reload.list(room.id).files.some(file=>file.id===pending.id&&file.draft));
+ const legacy=await reload.upload(other.id,'legacy.txt',Buffer.from('Old room'));other.messages.push({id:randomUUID(),attachments:[legacy.id]});const legacyTurn=await reload.prepareTurn(other,'codex',randomUUID());assert.equal(legacyTurn.attachments.length,1);assert.ok(legacyTurn.attachments[0].path.includes('/r-'));
+ const changedBoard=randomUUID();mkdirSync(join(root,'data','boards',changedBoard));writeFileSync(join(root,'data','boards',changedBoard,'kanvas.json'),JSON.stringify({tasks:[{id:'T-1'}]}));const moving=api.upload(other.id,'moving.txt',Buffer.from('Moving'),'T-1');await new Promise(resolve=>setImmediate(resolve));other.boardId=changedBoard;await assert.rejects(moving,/tablero.*cambió/);other.boardId=boardId;
+ const live=api.upload(other.id,'closing.txt',Buffer.from('Closing'));await new Promise(resolve=>setImmediate(resolve));other.closedAt=Date.now();await assert.rejects(live,/Retoma/);delete other.closedAt;
+ const ownFolder=join(root,'data','attachments',room.id),index=JSON.parse(readFileSync(join(ownFolder,'index.json'))),stored=index.find(file=>file.id===pending.id);writeFileSync(join(ownFolder,stored.blob),'tampered');assert.throws(()=>api.attachDrafts(room,randomUUID(),[pending.id]),/cambió/);
+ assert.ok(index.every(file=>file.storedSize>=file.size),'quota includes generated previews and extracted text');
+ // Los rechazos habituales del móvil nombran su causa en vez de dar un error genérico.
+ const big=spawnSync('/usr/bin/python3',['-c','import io,sys;from PIL import Image;b=io.BytesIO();Image.new("L",(6000,5000)).save(b,"JPEG",quality=40);sys.stdout.buffer.write(b.getvalue())'],{maxBuffer:16*1024*1024});assert.equal(big.status,0);
+ await assert.rejects(api.upload(room.id,'grande.jpg',big.stdout),/25 megapíxeles/);
+ await assert.rejects(api.upload(room.id,'foto.heic',Buffer.concat([Buffer.from([0,0,0,24]),Buffer.from('ftypheic'),Buffer.alloc(64)])),/HEIC/);
+ await assert.rejects(api.upload(room.id,'clip.mp4',Buffer.concat([Buffer.from([0,0,0,24]),Buffer.from('ftypisom'),Buffer.alloc(64)])),/no se puede abrir o está dañado/);
+ await assert.rejects(api.upload(room.id,'informe.docx',Buffer.concat([Buffer.from('PK\x03\x04','latin1'),Buffer.alloc(64)])),/Office no se puede abrir o está dañado/);
+ await assert.rejects(api.upload(room.id,'ventas.csv',Buffer.from('año;10€','latin1')),/CSV UTF-8/);
+ assert.ok(!readdirSync(ownFolder).some(name=>name.endsWith('.upload')),'failed uploads leave no temporary files');
+ console.log('attachments: MIME, draft persistence, private scope, PDF preview, native images, scoped publication, workflow input and unsafe paths passed');
+}finally{rmSync(root,{recursive:true,force:true});}

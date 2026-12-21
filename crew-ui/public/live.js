@@ -2,7 +2,7 @@ function renderLive(room){
  const holder=document.querySelector('#live-turn');
  const live=roomRound(room.id)?.live||null;
  if(!live){holder.hidden=true;holder.replaceChildren();return;}
- const agentColorVar=id=>state.agents[id]?(id==='specialist'||id==='bro'?id:state.agents[id].platform||id):'room';
+ const agentColorVar=id=>state.agents[id]?(id==='specialist'||id==='analyst'?id:state.agents[id].platform||id):'room';
  holder.hidden=false;holder.style.setProperty('--agent','var(--'+agentColorVar(live.agent)+')');
  let title=holder.querySelector('.author'),model=holder.querySelector('.live-model'),status=holder.querySelector('.live-status'),tools=holder.querySelector('.live-tools'),thought=holder.querySelector('.live-thought'),text=holder.querySelector('.text');
  if(!title){title=document.createElement('div');title.className='author';model=document.createElement('p');model.className='live-model muted';status=document.createElement('p');status.className='live-status';status.setAttribute('role','status');tools=document.createElement('ul');tools.className='live-tools';tools.setAttribute('aria-label','Herramientas del turno');thought=document.createElement('details');thought.className='live-thought';thought.hidden=true;const summary=document.createElement('summary');summary.textContent='Razonamiento';const thoughtBody=document.createElement('div');thoughtBody.className='thought-text';thought.append(summary,thoughtBody);text=document.createElement('div');text.className='text';holder.append(title,model,status,tools,thought,text);}
@@ -33,7 +33,7 @@ function renderBackground(room){
  let panel=document.querySelector('#background-work');if(!panel){panel=document.createElement('section');panel.id='background-work';panel.className='card';document.querySelector('#live-turn').before(panel);}
  const workers=(state.backgroundWorkers||[]).filter(w=>w.roomId===room.id),runs=room.backgroundRuns||[];
  const key=JSON.stringify([workers,runs,roomRound(room.id)?.live?.id]);if(panel.dataset.key===key)return;panel.dataset.key=key;
- panel.hidden=!workers.length&&!runs.length&&!['hermes','bro'].includes(room.agentId);const historyOpen=panel.querySelector('details')?.open;panel.replaceChildren();
+ panel.hidden=!workers.length&&!runs.length&&!['hermes','analyst'].includes(room.agentId);const historyOpen=panel.querySelector('details')?.open;panel.replaceChildren();
  const el=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n;};
  panel.append(el('h3','Subagentes de Hermes'),el('p','Delegaciones en segundo plano de esta sesión. No incluye trabajos de Telegram.'));
  const liveStatus=s=>['running','finalizing','stalling'].includes(s);

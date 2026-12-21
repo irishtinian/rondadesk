@@ -1,10 +1,11 @@
 // Trabajos largos: procesos que un agente lanza durante su turno y que siguen aunque el turno termine o RondaDesk se reinicie.
 // Cada trabajo corre en su propia unidad transitoria de systemd (--user), fuera del grupo de procesos del turno y del servicio,
-// con su registro en data/jobs/<id>/log.txt. el dueño los ve en la sala y puede detenerlos; al terminar, el servidor publica sus
+// con su registro en data/jobs/<id>/log.txt. El dueño los ve en la sala y puede detenerlos; al terminar, el servidor publica sus
 // archivos declarados, avisa y (si se pidió) devuelve el turno al agente.
 // Los agentes hablan con este módulo por un socket Unix privado (data/jobs.sock, modo 0600) usando mycrewai_job.py y el ticket de
 // su turno: el ticket identifica sala, agente y turno, y caduca poco después de que el turno termine.
-import {spawn} from 'node:child_process';
+import {spawn,spawnSync} from 'node:child_process';
+import {PYTHON,childPath} from './runtime-paths.mjs';
 import net from 'node:net';
 import {closeSync,existsSync,fstatSync,lstatSync,mkdirSync,openSync,readFileSync,readSync,renameSync,statSync,unlinkSync,writeFileSync,chmodSync} from 'node:fs';
 import {homedir} from 'node:os';
@@ -14,14 +15,16 @@ import {randomBytes,randomUUID} from 'node:crypto';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const ACTIVE=new Set(['queued','starting','running','stopping']);
 const FINAL=new Set(['completed','failed','cancelled','timeout','interrupted','unknown']);
+// Con systemd de usuario los trabajos sobreviven al reinicio del servicio; sin él se lanzan como proceso independiente.
+function defaultLauncher(){try{return spawnSync('systemctl',['--user','show-environment'],{stdio:'ignore',timeout:3000}).status===0?'systemd':'direct';}catch{return 'direct';}}
 export const jobActive=status=>ACTIVE.has(status);
 export const jobLabels={queued:'En cola',starting:'Arrancando',running:'En curso',stopping:'Deteniéndose',completed:'Terminado',failed:'Falló',cancelled:'Detenido',timeout:'Superó su tiempo máximo',interrupted:'Interrumpido',unknown:'Resultado no confirmado'};
-// Lanzar otro agente sin que el dueño lo vea está prohibido en RondaDesk (regla del 22-10). Esto es una barrera de cortesía, no de seguridad.
+// Lanzar otro agente sin que el dueño lo vea está prohibido en RondaDesk. Esto es una barrera de cortesía, no de seguridad.
 const AGENT_CLI=/(^|[\s;&|('"`/])(codex\s+exec|claude\s+(-p|--print)|hermes\s+(chat|-q)|agy(\s|$)|openclaw\s+(agent|chat)|gemini\s+-p)/;
 const fail=(text,code='invalid')=>Object.assign(Error(text),{code});
 const clean=text=>String(text).replace(/\x1b\[[0-9;?]*[ -\/]*[@-~]/g,'').replace(/\x1b\][^\x07]*\x07/g,'');
 
-export function createJobs({root,dataDir,onFinished,onChange=()=>{},maxRunning=Number(process.env.MAX_RUNNING_JOBS||3),launcher=process.env.MYCREW_JOB_LAUNCHER||'systemd',pollMs=Number(process.env.MYCREW_JOB_POLL_MS||4000),path=process.env.PATH}){
+export function createJobs({root,dataDir,onFinished,onChange=()=>{},maxRunning=Number(process.env.MAX_RUNNING_JOBS||3),launcher=process.env.MYCREW_JOB_LAUNCHER||defaultLauncher(),pollMs=Number(process.env.MYCREW_JOB_POLL_MS||4000),path=process.env.PATH}){
  if(!Number.isInteger(maxRunning)||maxRunning<1||maxRunning>12)throw Error('MAX_RUNNING_JOBS must be 1..12');
  const data=dataDir||join(root,'data'),dir=join(data,'jobs'),indexFile=join(data,'jobs.json'),socketPath=join(data,'jobs.sock');
  mkdirSync(dir,{recursive:true,mode:0o700});
@@ -75,14 +78,14 @@ export function createJobs({root,dataDir,onFinished,onChange=()=>{},maxRunning=N
  }
  function launch(job){
   job.status='starting';job.startedAt=Date.now();job.unit='rondadesk-job-'+job.id;changed(job);
-  const runner=join(root,'job_runner.py'),env='PATH='+(path||process.env.PATH||'/usr/local/bin:/usr/bin:/bin');
+  const runner=join(root,'job_runner.py'),env='PATH='+(path||childPath());
   const failLaunch=()=>{if(job.status!=='starting')return;job.status='failed';job.endedAt=Date.now();job.error='No se pudo lanzar el trabajo en el PC.';changed(job);};
   try{
    if(launcher==='direct'){
-    // Solo pruebas: proceso suelto en su propio grupo, sin systemd.
-    const child=spawn('/usr/bin/python3',[runner,jobDir(job)],{cwd:job.cwd,detached:true,stdio:'ignore',env:{...process.env,PATH:path||process.env.PATH}});child.on('error',failLaunch);child.unref();
+    // Sin systemd de usuario (macOS, contenedores, WSL): proceso suelto en su propio grupo.
+    const child=spawn(PYTHON,[runner,jobDir(job)],{cwd:job.cwd,detached:true,stdio:'ignore',env:{...process.env,PATH:path||process.env.PATH}});child.on('error',failLaunch);child.unref();
    }else{
-    const args=['--user','--unit='+job.unit,'--collect','--quiet','--no-block','--working-directory='+job.cwd,'-p','Nice=10','-p','KillMode=control-group','-p','TimeoutStopSec=25','-p','RuntimeMaxSec='+(job.timeoutSec+300),'--setenv='+env,'--setenv=HOME='+homedir(),'--setenv=LANG=C.UTF-8','--setenv=PYTHONUNBUFFERED=1','/usr/bin/python3',runner,jobDir(job)];
+    const args=['--user','--unit='+job.unit,'--collect','--quiet','--no-block','--working-directory='+job.cwd,'-p','Nice=10','-p','KillMode=control-group','-p','TimeoutStopSec=25','-p','RuntimeMaxSec='+(job.timeoutSec+300),'--setenv='+env,'--setenv=HOME='+homedir(),'--setenv=LANG=C.UTF-8','--setenv=PYTHONUNBUFFERED=1',PYTHON,runner,jobDir(job)];
     const child=spawn('systemd-run',args,{stdio:'ignore'});child.on('error',failLaunch);child.on('exit',code=>{if(code)failLaunch();});
    }
   }catch{failLaunch();}

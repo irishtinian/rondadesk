@@ -4,13 +4,15 @@
       "name": "Atlas",
       "platform": "openclaw",
       "available": true,
-      "detail": "OpenClaw · Coordinación y operaciones"
+      "detail": "OpenClaw · Coordinación y operaciones",
+      "nativeId": "main"
     },
     "hermes": {
       "name": "Vega",
       "platform": "hermes",
       "available": true,
-      "detail": "Hermes · Investigación y tareas en segundo plano"
+      "detail": "Hermes · Investigación y tareas en segundo plano",
+      "profile": "default"
     },
     "claude": {
       "name": "Claude Code",

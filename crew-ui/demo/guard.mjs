@@ -1,6 +1,6 @@
 // Guardián del modo demo. Se carga ANTES que server.mjs con `node --import ./demo/guard.mjs server.mjs`.
 // Con MYCREWAI_DEMO=1 el servidor no puede:
-//  - lanzar procesos, salvo los dos ayudantes internos del propio repo (attachment_cli.py y job_runner.py) copiados en la demo;
+//  - lanzar procesos, salvo los ayudantes internos del propio repo (attachment_cli.py, job_runner.py y kanvas-store.py) copiados en la demo;
 //  - leer, listar ni abrir archivos fuera de la carpeta demo (MYCREWAI_DEMO_ROOT) y del propio Node;
 //  - abrir conexiones TCP salientes ni sockets Unix fuera de la carpeta demo (ni siquiera a servicios locales del PC).
 // Cada intento bloqueado lanza EACCES y queda anotado en <demo>/guard-violations.jsonl para que el test lo compruebe.
@@ -17,7 +17,7 @@ const NODE_HOME=resolve(dirname(process.execPath),'..');
 // Lecturas permitidas: la carpeta demo, la instalación de Node y dispositivos inocuos que usa el propio runtime.
 const READ_ROOTS=[ROOT,NODE_HOME];
 const READ_EXACT=new Set(['/dev/null','/dev/urandom','/etc/localtime','/etc/ssl/certs/ca-certificates.crt']);
-const PYTHON='/usr/bin/python3',HELPERS=new Set([resolve(ROOT,'attachment_cli.py'),resolve(ROOT,'job_runner.py')]);
+const PYTHON=process.env.RONDADESK_PYTHON,HELPERS=new Set([resolve(ROOT,'attachment_cli.py'),resolve(ROOT,'job_runner.py'),resolve(ROOT,'kanvas-store.py')]);
 
 const original={appendFileSync:fs.appendFileSync};
 function violation(kind,target){

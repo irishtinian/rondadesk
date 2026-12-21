@@ -46,10 +46,17 @@ launchNative({root, agent, platform, request, timeoutMs, env, onEvent}) → hand
 
 ## Adaptadores existentes
 
-- **Real** — `native-runtime.mjs`: lanza `native_bridge.py`, que traduce cada plataforma (Claude Code CLI, Codex
-  app-server, Hermes, OpenClaw, Antigravity/Gemini) a estos eventos. Requiere las CLIs autenticadas en el equipo.
-- **Replay** — `demo/replay-runtime.mjs`: reproduce `demo/fixtures/scenario.json` con tiempos, herramientas,
-  relevos y un trabajo largo, sin procesos ni red. Es el ejemplo mínimo para escribir un adaptador nuevo.
+- **Nativo** — `native-runtime.mjs` lanza `native_bridge.py`, que traduce Claude Code, Codex, Hermes, OpenClaw y
+  Gemini (Antigravity) a estos eventos. Requiere cada CLI instalada y con la sesión iniciada.
+- **HTTP** — `adapters/example-adapter.mjs`, para cualquier API compatible con OpenAI. Es el mejor punto de partida.
+- **Replay** — `demo/replay-runtime.mjs` reproduce el guion de la demo, sin procesos ni red.
 
-Para conectar un agente propio basta con un módulo que cumpla este contrato y emita al menos
-`session`, `accepted` y `text`, y resuelva `promise`/`finished`.
+`runtimeFor()` elige entre nativo y HTTP según `RONDADESK_RUNTIME` o el campo `runtime` del agente en `participants.json`.
+
+## Dos detalles que conviene no pasar por alto
+
+- **`request.prompt` trae solo los mensajes nuevos.** Si tu motor no guarda sesiones, conserva tú el historial por
+  `request.sessionId`, como hace el adaptador HTTP; si no, el agente olvidará los turnos anteriores.
+- **Emite `accepted` solo cuando el motor tenga el mensaje a salvo.** A partir de ahí la sala no lo vuelve a enviar.
+
+Un adaptador propio debe emitir al menos `session`, `accepted` y `text`, y resolver `promise` y `finished`.

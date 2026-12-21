@@ -33,7 +33,7 @@ try{
  assert.equal(text,'Respuesta verificada del adaptador real de ejemplo.');
  assert.deepEqual(done,{ok:true});
  assert.equal(handle.ended,true);
- assert.deepEqual(events.map(e=>e.type),['session','accepted','model','status','text']);
+ assert.deepEqual(events.map(e=>e.type),['session','model','status','text','accepted']);
 
  // 2. Missing URL fails gracefully
  const missing=launchExampleAdapter({agent:'codex',request:{sessionId:'s2',prompt:'hi'},onEvent:()=>{},env:{}});

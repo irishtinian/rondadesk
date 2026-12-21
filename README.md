@@ -1,96 +1,66 @@
 # RondaDesk
 
-> **Private, phone-first multi-agent control room** where heterogeneous AI runtimes collaborate in parallel, hand off tasks automatically, run detached background jobs, and deliver verified files straight to your phone — under explicit human control.
+**Una sala privada para hablar con varios agentes de IA a la vez, desde el ordenador o el móvil.** Claude Code, Codex, Gemini, Hermes, OpenClaw o cualquier modelo compatible con OpenAI trabajan en la misma conversación, se pasan el turno y te entregan archivos. Todo corre en tu equipo.
 
-[![RondaDesk Demo Preview — Parallel execution, automatic relay, human decision & PDF delivery](./docs/media/demo-preview.png)](./docs/media/rondadesk-demo-16x9.mp4)
+*English: a self-hosted, phone-first room where several AI agents work together. The interface is in Spanish; setup steps are the commands below.*
 
-- **Watch the Desktop Demo (16:9, 0:59, simulated replay):** [docs/media/rondadesk-demo-16x9.mp4](./docs/media/rondadesk-demo-16x9.mp4) · [English subtitles (.srt)](./docs/media/rondadesk-demo-en.srt)
-- **Read the Capabilities & Architecture Dossier (PDF, 4 pages, ES):** [docs/RondaDesk-Capacidades.pdf](./docs/RondaDesk-Capacidades.pdf)
-- **Let your own AI agent set it up for you:** [AGENT_SETUP.md](./AGENT_SETUP.md)
+[![Demo de RondaDesk](./docs/media/demo-preview.png)](./docs/media/rondadesk-demo-16x9.mp4)
 
-**RondaDesk** is a clean, open-source starter derived from a daily-driver multi-agent cockpit. It lets you:
+[Vídeo de la demo (1 min)](./docs/media/rondadesk-demo-16x9.mp4) · [Dossier en PDF](./docs/RondaDesk-Capacidades.pdf)
 
-1. **Test everything locally with zero API keys** using the isolated **Demo Replay Mode** (`npm start` or `docker compose up --build`).
-2. **Connect your own AI agent** via the documented `launchNative` adapter contract (`crew-ui/adapters/example-adapter.mjs`) — manually or by delegating setup to your AI coding agent ([AGENT_SETUP.md](./AGENT_SETUP.md)).
-3. **Optionally add private mobile access, push alerts, and terminal ops** with **Tailscale**, **ntfy**, **Termux**, **Kanvas**, and **Obsidian**.
-
----
-
-## Full transparent ecosystem
-
-We keep every piece of the full stack transparent. You start locally with zero external accounts, and adopt optional layers only when you want them:
-
-| Layer | Connected tools & providers in the full setup | Required for local starter demo? |
-|---|---|---|
-| **Agent Runtimes** | **OpenClaw**, **Hermes**, **Anthropic (Claude Code)**, **OpenAI (Codex)**, **Google (Gemini / Antigravity)**, or any OpenAI-compatible/Ollama endpoint | No — Demo Replay needs zero keys |
-| **Collaboration** | Shared rooms, **parallel rounds («A la vez»)**, bounded automatic relays (`[[llamar:ID\|...]]`), owner-confirmed invitations | Included in local Demo Replay |
-| **Jobs & Files** | Detached long-running jobs (`jobs`) + validated file delivery (`[[archivo:...]]`) & PDF previews | Included in local Demo Replay |
-| **Boards & Knowledge** | Embedded **Kanvas** project board (`author → reviewer → human acceptance`), **Obsidian** shared vault, Git worktrees | Optional / Own installation |
-| **Private Mobile Access** | **Tailscale** (zero-trust HTTPS + identity header, zero open router ports) | Optional (Level 2 Onboarding) |
-| **Push Alerts & Terminal** | Self-hosted **ntfy** (generic notices + `?room=<id>` link, zero content leakage) and **Termux** (Android SSH over Tailscale) | Optional (Level 2 Onboarding) |
-
-> **Self-hosting transparency:** The RondaDesk control plane, UI, and operational state run locally on your machine. When you connect external cloud models (Anthropic, OpenAI, Google, etc.), prompts are processed according to the provider you choose.
-
----
-
-## Quickstart — Level 0: Local Demo Replay (zero keys)
-
-### Option A · Node.js (22+)
+## Pruébalo en dos minutos, sin claves
 
 ```bash
 git clone https://github.com/irishtinian/rondadesk.git
 cd rondadesk
-npm start
+npm start          # o: docker compose up --build
 ```
 
-Open `http://127.0.0.1:4399`.
+Abre <http://127.0.0.1:4399>. No hay nada que instalar con npm. La demo reproduce un guion ficticio: no llama a ningún modelo y borra sus datos al cerrarse.
 
-### Option B · Docker Compose
+1. Abre **Festival SolNaciente 2026 · Viabilidad**.
+2. Elige **Claude** y **Codex**, marca **A la vez** y envía un mensaje. Verás a los dos trabajar en paralelo y a Codex pasar el turno a Vega.
+3. Elige **Gemini** y aprueba la **Opción B**: un trabajo largo genera un PDF y lo entrega en la sala.
+
+## Úsalo con tus agentes
 
 ```bash
-docker compose up --build
+cp .env.example .env
+npm run doctor       # dice qué tienes instalado y qué falta
+npm run start:live
 ```
 
-Open `http://127.0.0.1:4399`.
+Abre la misma dirección. RondaDesk usa las CLI que ya tengas instaladas y con sesión iniciada; para lo demás puedes configurar Ollama u otra API en `.env`. Los pasos completos, el acceso desde el móvil y los avisos están en [ONBOARDING.md](./ONBOARDING.md). ¿Prefieres que lo haga tu agente? Dale [AGENT_SETUP.md](./AGENT_SETUP.md).
 
-### Try the seeded scenario (*Festival SolNaciente 2026*)
+## Qué incluye
 
-1. Open the room **Festival SolNaciente 2026 · Viabilidad**.
-2. Select **Claude Code** and **Codex**, enable **A la vez** (parallel), and send your prompt.
-3. Watch both agents stream simultaneously, then see **Codex** automatically relay to **Vega (Hermes)** without waiting for you.
-4. Select **Gemini**, approve **Opción B**, and watch the detached background job generate and deliver `informe-solnaciente-2026.pdf` directly into the room.
+| Función | Demo | Modo real | Necesita |
+|---|:-:|:-:|---|
+| Salas, turnos en paralelo, relevos e invitaciones | ✓ | ✓ | |
+| Trabajos largos y entrega de archivos | ✓ | ✓ | Un agente nativo |
+| Tablero Kanvas | ✓ | ✓ | |
+| Encargos: autor → revisor → tu aprobación | | ✓ | Agentes nativos |
+| Adjuntos: PDF, imágenes, vídeo, audio y comprimidos | | ✓ | Poppler y Pillow; ffmpeg y 7-Zip según el tipo |
+| Aprobaciones y preguntas de los agentes en la sala | | ✓ | Un agente nativo |
+| Consola de OpenClaw y administración de Hermes | | ✓ | Tenerlos instalados |
+| Paneles de Claude, Codex y Gemini, Gems y modelos | | ✓ | La CLI de cada uno |
+| Reportes y archivos del PC | | ✓ | Elegir la carpeta de reportes |
+| Terminal | | ✓ | Activarla en `.env` |
+| Dictado y transcripción local | | ✓ | faster-whisper y ffmpeg |
+| Avisos push | | ✓ | Tu servidor ntfy |
 
-### Option C · Delegate Setup to Your Own AI Agent
+Con una API compatible (Ollama, OpenAI…) los participantes conversan y recuerdan la sala, pero no ejecutan herramientas ni trabajos.
 
-Already use **Claude Code**, **OpenAI Codex**, **Google Gemini CLI**, **Cursor**, **OpenClaw**, or **Hermes**? Hand this repository to your agent with the ready-to-paste prompt in [AGENT_SETUP.md](./AGENT_SETUP.md) so it clones the repo, runs `npm test`, starts the isolated demo, and guides you through connecting your preferred provider safely.
+**Requisitos:** Linux o WSL2, Node 22+, Python 3.9+, Pillow y Poppler. En Debian/Ubuntu: `sudo apt install python3 python3-pil poppler-utils`. Con Docker, la demo no necesita nada más. macOS no está probado.
 
----
+## Seguridad
 
-## Verify isolation & adapter contract
+El servidor solo escucha en `127.0.0.1`. En el móvil se entra por Tailscale con tu identidad. Los agentes nativos pueden leer y modificar archivos de tu equipo: no compartas una instancia real. Detalles en [SECURITY.md](./SECURITY.md).
 
-```bash
-npm test
-```
+## Más documentación
 
-Runs four automated checks:
-1. `crew-ui/test-demo.mjs` — verifies that `demo/guard.mjs` blocks external processes, outside filesystem reads/writes, outbound `fetch` and TCP sockets; verifies restricted APIs return `403`; and runs the full parallel → relay → background job → PDF download scenario.
-2. `crew-ui/test-example-adapter.mjs` — verifies the real pluggable adapter (`crew-ui/adapters/example-adapter.mjs`) against a loopback mock OpenAI-compatible API, including cancellation.
-3. `crew-ui/test-live-e2e.mjs` — starts the real live server (`crew-ui/server.mjs`), verifies automatic `.env` loading and shell-variable precedence, checks unified `RONDADESK_DATA_DIR` (including `jobs.sock`), authenticates, and executes a full room turn through `example-adapter.mjs`.
-4. `scripts/privacy-check.mjs` — scans the repository for secrets, personal emails, hardcoded host paths, and non-example Tailscale URLs.
+- [ARCHITECTURE.md](./ARCHITECTURE.md): piezas y cómo se comunican.
+- [Contrato de adaptadores](./crew-ui/adapters/ADAPTERS.md): conectar otro agente.
+- `npm test` pasa las comprobaciones básicas; `npm run test:full`, toda la batería (necesita también ffmpeg y 7-Zip).
 
----
-
-## Onboarding & documentation
-
-- [AGENT_SETUP.md](./AGENT_SETUP.md) — Copy-paste prompts and safety playbook to delegate installation & adapter wiring to your own AI agent.
-- [ONBOARDING.md](./ONBOARDING.md) — Level 0 (Local Demo Replay) → Level 1 (Connect your own agent) → Level 2 (Optional Tailscale, ntfy, Termux & Obsidian).
-- [docs/RondaDesk-Capacidades.pdf](./docs/RondaDesk-Capacidades.pdf) — Visual 4-page capabilities & architecture dossier (ES).
-- [ARCHITECTURE.md](./ARCHITECTURE.md) — System topology, concurrency, relays, guardrails, and adapters.
-- [crew-ui/adapters/ADAPTERS.md](./crew-ui/adapters/ADAPTERS.md) — Exact `launchNative` adapter contract.
-- [SECURITY.md](./SECURITY.md) — Threat model, Demo Guard guarantees, and private deployment rules.
-
----
-
-## License & third-party notices
-
-MIT — see [LICENSE](./LICENSE) and [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md). This starter repository contains code and synthetic demo fixtures only.
+Licencia [MIT](./LICENSE). [Avisos de terceros](./THIRD_PARTY_NOTICES.md).

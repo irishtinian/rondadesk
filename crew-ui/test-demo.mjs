@@ -52,6 +52,8 @@ try{
  for(const path of ['/api/claude/panel','/api/settings/claude','/api/pcfiles/roots','/api/openclaw/console','/api/v1/terminal/attach'])assert.equal((await req(path)).status,403,'blocked: '+path);
  assert.equal((await req('/api/system/restart',{})).status,403);
  assert.equal((await req('/api/attachments/upload',{})).status,403);
+ const board=(await req('/api/boards')).data.boards[0];assert.equal((await req('/api/boards/detail?boardId='+board.id)).data.board.tasks.length,3,'seeded Kanvas board');
+ assert.equal((await req('/api/workflows/start',{})).status,403);
  const room=first.rooms.find(r=>/SolNaciente/.test(r.title));assert.ok(room,'seeded demo room exists');
 
  // Step 1: Parallel round ("A la vez")

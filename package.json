@@ -1,19 +1,20 @@
 {
-  "name": "rondadesk-starter",
-  "version": "0.1.0",
+  "name": "rondadesk",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "Private, phone-first multi-agent control room starter with isolated Demo Replay mode and pluggable agent adapters.",
+  "description": "Private, phone-first multi-agent room for Claude Code, Codex, Gemini, Hermes, OpenClaw and any OpenAI-compatible model.",
+  "license": "MIT",
   "engines": {
     "node": ">=22.0.0"
   },
   "scripts": {
     "start": "node crew-ui/demo/start-demo.mjs",
     "start:live": "node crew-ui/server.mjs",
-    "test": "node crew-ui/test-demo.mjs && node crew-ui/test-example-adapter.mjs && node crew-ui/test-live-e2e.mjs && node scripts/privacy-check.mjs",
-    "test:demo": "node crew-ui/test-demo.mjs",
-    "test:adapter": "node crew-ui/test-example-adapter.mjs",
-    "test:live": "node crew-ui/test-live-e2e.mjs",
-    "check:privacy": "node scripts/privacy-check.mjs"
+    "doctor": "node scripts/doctor.mjs",
+    "test": "node crew-ui/test-demo.mjs && node crew-ui/test-example-adapter.mjs && node crew-ui/test-live-e2e.mjs && node crew-ui/test-local-access.mjs && node scripts/privacy-check.mjs",
+    "test:full": "npm test && node crew-ui/run-tests.mjs",
+    "check:privacy": "node scripts/privacy-check.mjs --history",
+    "backup": "python3 crew-ui/backup-rooms.py"
   }
 }

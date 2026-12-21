@@ -33,7 +33,7 @@ Para repetir la toma, reinicia la demo: cada arranque parte de cero.
 |---|---|
 | Carpeta temporal | Copia mínima del servidor y datos sembrados. Nunca lee `data/` del repo ni de producción. |
 | `replay-runtime.mjs` | Sustituye a `native-runtime.mjs`. Ningún CLI de agente se ejecuta. |
-| `guard.mjs` (precargado) | Bloquea procesos (salvo `attachment_cli.py` y `job_runner.py` de la propia carpeta demo), lecturas y escrituras fuera de la carpeta demo, TCP saliente y sockets Unix ajenos. Anota cada intento en `guard-violations.jsonl`. |
+| `guard.mjs` (precargado) | Bloquea procesos (salvo `attachment_cli.py`, `job_runner.py` y `kanvas-store.py` de la propia carpeta demo), lecturas y escrituras fuera de la carpeta demo, TCP saliente y sockets Unix ajenos. Anota cada intento en `guard-violations.jsonl`. |
 | Entorno | Entorno mínimo (`PATH`, `HOME` dentro de la demo): no hereda variables ni claves del usuario. |
 | Proxy público | Identidad ficticia `alex@demo.local`, lista blanca de APIs de conversación; ajustes, terminal, archivos del PC, consolas, notificaciones, subidas y reinicio responden 403. Muestra la marca y el distintivo «Demo Replay». |
 
@@ -46,6 +46,6 @@ APIs peligrosas en 403, sin rastro de datos privados en el estado y cero proceso
 
 ## Limitaciones conocidas
 
-- Kanvas (tablero) no se siembra: su almacén usa un proceso Python aparte y la demo lo deja fuera. `demoBoard` del guion no se usa aún.
+- El tablero Kanvas trae tareas de ejemplo y se puede editar, pero «Ejecutar encargo» está desactivado.
 - Subir archivos está desactivado en la demo.
-- Los textos de la interfaz se renombran en el proxy (RondaDesk → RondaDesk, nombre del dueño → Alex). El código fuente no cambia.
+

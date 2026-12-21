@@ -43,6 +43,7 @@ async function runLiveFlow({cwd,extraEnv={},expectedModel,expectedAuth,owner,por
   PATH:process.env.PATH||'/usr/local/bin:/usr/bin:/bin',
   HOME:cwd,
   LANG:'C.UTF-8',
+  RONDADESK_RUNTIME:'http',
   ...extraEnv,
  };
  const child=spawn(process.execPath,[SERVER],{cwd,env,stdio:['ignore','pipe','pipe']});

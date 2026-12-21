@@ -29,9 +29,9 @@ function renderManagement(room){
   if(id==='gemini'){
    const label=el('label','Modo de ejecución de Gemini'),select=el('select');select.setAttribute('aria-label','Modo de ejecución de Gemini');
    for(const [value,text] of [['auto','Sin pedir permisos (auto)'],['accept-edits','Preguntar solo en acciones irreversibles (accept-edits)'],['plan','Planificar sin editar archivos (plan)']]){const option=el('option',text);option.value=value;select.append(option);}
-   select.value=room.modes?.gemini||'auto';select.disabled=!!room.closedAt||!!roomRound(room.id);
+   select.value=room.modes?.gemini||state.agents.gemini?.defaultMode||'accept-edits';select.disabled=!!room.closedAt||!!roomRound(room.id);
    select.onchange=async()=>{select.disabled=true;try{await post('/api/rooms/mode',{roomId:room.id,agent:'gemini',mode:select.value});managementKey='';await refresh();notice('Modo de Gemini guardado para el próximo turno.');}catch(e){notice(e.message);managementKey='';renderManagement(room);}};
-   label.append(select);card.append(label,el('p','Se aplica a partir del próximo turno de esta sesión. Por defecto Gemini trabaja en modo auto sin pedir aprobaciones.'));
+   label.append(select);card.append(label,el('p','Se aplica a partir del próximo turno de esta sesión. El modo inicial se define con RONDADESK_GEMINI_MODE.'));
   }
   content.append(card);
  }

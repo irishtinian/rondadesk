@@ -1,12 +1,13 @@
 """Bounded local inspection for RondaDesk files; never invokes a model."""
-import io, json, os, re, subprocess, sys, warnings, resource
+import io, json, os, re, shutil, subprocess, sys, warnings, resource
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parent
 MAX_BYTES=20*1024*1024
 MEDIA_BYTES=200*1024*1024
 RESULT_MEDIA_BYTES=2*1024*1024*1024
-FFMPEG='/usr/bin/ffmpeg';FFPROBE='/usr/bin/ffprobe';SEVENZIP='/usr/bin/7z'
+tool=lambda name:shutil.which(name,path=os.environ.get('PATH','')+':/usr/local/bin:/usr/bin:/bin:/opt/homebrew/bin') or '/usr/bin/'+name
+FFMPEG=tool('ffmpeg');FFPROBE=tool('ffprobe');SEVENZIP=tool('7z')
 MEDIA_MEMORY=4*1024*1024*1024
 def media_limits():resource.setrlimit(resource.RLIMIT_AS,(MEDIA_MEMORY,MEDIA_MEMORY))
 OFFICE={'word/document.xml':('application/vnd.openxmlformats-officedocument.wordprocessingml.document','.docx'),
@@ -61,7 +62,7 @@ def rar_decoder():
     """El 7-Zip libre de Ubuntu lista los RAR pero no descomprime su contenido sin el paquete 7zip-rar (o unrar)."""
     try:codecs=subprocess.run([SEVENZIP,'i'],capture_output=True,text=True,timeout=10,stdin=subprocess.DEVNULL).stdout
     except Exception:codecs=''
-    return bool(re.search(r'\s4030[1235]\s',codecs)) or any(shutil.which(tool) for tool in ('unrar','unar'))
+    return bool(re.search(r'\s4030[1235]\s',codecs)) or any(shutil.which(name) for name in ('unrar','unar'))
 
 def archive_entries(path,kind,label):
     """Lista del contenido: [(nombre, tamaño, es_carpeta, cifrado)]; None si la propia lista está cifrada."""
@@ -258,7 +259,7 @@ def inspect(payload):
     if not data or len(data)>MAX_BYTES:raise ValueError('El archivo está vacío o supera 20 MB.')
     result={'size':len(data),'pages':None,'textFile':None,'previews':[],'warnings':[]}
     if data.startswith(b'%PDF-'):
-        try:info=subprocess.run(['/usr/bin/pdfinfo',str(path)],capture_output=True,text=True,timeout=12)
+        try:info=subprocess.run([tool('pdfinfo'),str(path)],capture_output=True,text=True,timeout=12)
         except subprocess.TimeoutExpired:raise ValueError('El PDF tardó demasiado en abrirse. Prueba con una versión más ligera.')
         if info.returncode:raise ValueError('El PDF no se puede abrir o está dañado.')
         count=re.search(r'^Pages:\s*(\d+)',info.stdout,re.M)
@@ -268,7 +269,7 @@ def inspect(payload):
         result.update(mime='application/pdf',extension='.pdf',pages=pages)
         # Un PDF lento no impide adjuntarlo: se conserva el original y se avisa de lo que falta.
         try:
-            text=subprocess.run(['/usr/bin/pdftotext','-f','1','-l',str(min(40,pages)),'-layout',str(path),'-'],capture_output=True,timeout=15)
+            text=subprocess.run([tool('pdftotext'),'-f','1','-l',str(min(40,pages)),'-layout',str(path),'-'],capture_output=True,timeout=15)
             extracted=text.stdout.decode('utf-8','replace')[:200000] if text.returncode==0 else ''
         except subprocess.TimeoutExpired:extracted=''
         if extracted.strip():
@@ -276,7 +277,7 @@ def inspect(payload):
         else:result['warnings'].append('PDF sin texto extraíble; las páginas preparadas requieren lectura visual.')
         if pages>40:result['warnings'].append('Texto extraído de las primeras 40 páginas; el PDF completo se conserva.')
         prefix=folder/(stem+'.page')
-        try:rendered=subprocess.run(['/usr/bin/pdftoppm','-f','1','-l',str(min(3,pages)),'-scale-to','1600','-jpeg','-jpegopt','quality=82',str(path),str(prefix)],capture_output=True,timeout=25).returncode==0
+        try:rendered=subprocess.run([tool('pdftoppm'),'-f','1','-l',str(min(3,pages)),'-scale-to','1600','-jpeg','-jpegopt','quality=82',str(path),str(prefix)],capture_output=True,timeout=25).returncode==0
         except subprocess.TimeoutExpired:
             rendered=False
             for partial in folder.glob(stem+'.page-*.jpg'):

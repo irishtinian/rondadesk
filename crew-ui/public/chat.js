@@ -296,7 +296,7 @@ function chatDrawPage(){
  for(const message of chatPage.messages){
   const box=chatText('article',undefined,'msg'+(message.role==='user'?' user':'')+(message.error?' error':''));
   box.dataset.messageId=message.id;box.id='chat-message-'+message.id;
-  box.style.setProperty('--agent','var(--'+(message.agent==='specialist'||message.agent==='bro'?message.agent:state.agents[message.agent]?.platform||message.agent||'room')+')');
+  box.style.setProperty('--agent','var(--'+(message.agent==='specialist'||message.agent==='analyst'?message.agent:state.agents[message.agent]?.platform||message.agent||'room')+')');
   const author=chatText('div',chatAuthor(message)+(message.error?' · turno no completado':''),'author');
   const stamp=chatTime(message.time);if(stamp)author.append(stamp);
   const text=chatText('div',undefined,'text');chatMessageText(text,message);box.append(author);

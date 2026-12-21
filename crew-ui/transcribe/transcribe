@@ -1,0 +1,35 @@
+#!/bin/sh
+# Selecciona un intérprete que realmente tenga faster_whisper.
+#
+# Un equipo puede tener varios python3 y solo uno con
+# la dependencia instalada, así que confiar en el PATH hacía que la transcripción
+# funcionara o fallara según quién invocase el worker. Si ninguno sirve se emite
+# el mismo contrato JSON que el resto de errores, para que el backend lo registre
+# como una dependencia ausente y no como un fallo de transcripción.
+set -eu
+
+DIR=$(dirname "$0")
+
+fail() {
+  printf '%s\n' '{"transcript":"","language":null,"duration":null,"error":{"code":"DEPENDENCY_UNAVAILABLE","message":"no python interpreter with faster-whisper is available"}}'
+  exit 1
+}
+
+usable() {
+  command -v "$1" >/dev/null 2>&1 && "$1" -c 'import faster_whisper' >/dev/null 2>&1
+}
+
+# Un intérprete fijado a mano se respeta o se falla: elegir otro por detrás
+# ocultaría justamente el error que se quiere diagnosticar.
+if [ -n "${RONDADESK_PYTHON:-}" ]; then
+  usable "$RONDADESK_PYTHON" || fail
+  exec "$RONDADESK_PYTHON" "$DIR/transcribe.py" "$@"
+fi
+
+for candidate in /usr/bin/python3 python3 python; do
+  if usable "$candidate"; then
+    exec "$candidate" "$DIR/transcribe.py" "$@"
+  fi
+done
+
+fail
