@@ -78,6 +78,11 @@ A partir de ahí también se entra por esa dirección desde el ordenador. **No u
 
 **Avisos push.** Monta un servidor [ntfy](https://ntfy.sh) privado con acceso denegado por defecto y rellena las variables `MYCREW_NTFY_*`. Los avisos solo llevan un texto genérico y el enlace a la sala.
 
+**Otras piezas que usamos a diario** (todas opcionales):
+- **Termux** en Android: SSH por Tailscale para ver registros o reiniciar el servicio desde el móvil.
+- **Obsidian:** una bóveda Markdown compartida donde los agentes guardan decisiones; apunta `RONDADESK_REPORTS_DIR` a una de sus carpetas para leerla en Reportes.
+- **Git worktrees:** una rama y una carpeta por agente cuando varios programan a la vez en el mismo proyecto.
+
 **Mantenerlo en marcha.** Un servicio de usuario de systemd, en `~/.config/systemd/user/rondadesk.service`:
 
 ```ini

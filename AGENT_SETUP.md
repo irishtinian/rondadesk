@@ -1,8 +1,14 @@
 # Instalación con tu propio agente
 
-Copia este mensaje en Claude Code, Codex, Gemini, Cursor o el agente que uses:
+Copia uno de estos mensajes en Claude Code, Codex, Gemini, Cursor o el agente que uses.
+
+**Español**
 
 > Clona `https://github.com/irishtinian/rondadesk.git` y sigue `AGENT_SETUP.md`. Empieza por la demo y dame la dirección para probarla. Cuando te dé el visto bueno, pregúntame qué agentes quiero conectar y ayúdame a configurar `.env`. No subas nunca `.env` ni expongas el servidor fuera de `127.0.0.1` sin que yo lo confirme.
+
+**English**
+
+> Clone `https://github.com/irishtinian/rondadesk.git` and follow `AGENT_SETUP.md`. Start with the demo and give me the address so I can try it. Once I approve, ask me which agents I want to connect and help me set up `.env`. Never commit `.env` or expose the server beyond `127.0.0.1` unless I confirm it.
 
 ## Instrucciones para el agente
 
