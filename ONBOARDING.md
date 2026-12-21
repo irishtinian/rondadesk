@@ -2,6 +2,8 @@
 
 Start locally with zero keys, then connect your own AI runtime and optional mobile ops stack step by step.
 
+> **Prefer to delegate setup to an AI agent?** Hand this repository to Claude Code, Codex, Gemini, Cursor, OpenClaw, or Hermes and follow [AGENT_SETUP.md](./AGENT_SETUP.md). For a visual overview of the full stack, see [docs/RondaDesk-Capacidades.pdf](./docs/RondaDesk-Capacidades.pdf) and the [desktop demo video](./docs/media/rondadesk-demo-16x9.mp4).
+
 ---
 
 ## Level 0 · Local Demo Replay (zero accounts, zero keys)

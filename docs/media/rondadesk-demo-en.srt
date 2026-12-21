@@ -1,0 +1,23 @@
+1
+00:00:00,570 --> 00:00:03,470
+RondaDesk — your private multi-agent room (simulated demo, 100% fictional data)
+
+2
+00:00:03,470 --> 00:00:11,810
+1. One prompt, multiple agents working simultaneously
+
+3
+00:00:11,810 --> 00:00:18,500
+In parallel: Claude Code audits the budget while Codex checks stage schedules
+
+4
+00:00:18,500 --> 00:00:28,270
+2. Automatic handoff: Codex finds a clash and passes the turn to Vega (Hermes)
+
+5
+00:00:28,270 --> 00:00:34,940
+3. Human in control: you approve the decision before execution
+
+6
+00:00:34,940 --> 00:00:52,570
+4. Detached background job generates and delivers the PDF into the room

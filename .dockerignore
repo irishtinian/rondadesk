@@ -1,0 +1,9 @@
+.git
+.env
+.env.*
+node_modules
+docs/media
+*.log
+__pycache__
+*.pyc
+.DS_Store
