@@ -6,7 +6,7 @@
 
 [![Demo de RondaDesk](./docs/media/demo-preview.png)](./docs/media/rondadesk-demo-16x9.mp4)
 
-[Vídeo de la demo (1 min)](./docs/media/rondadesk-demo-16x9.mp4) · [Dossier en PDF](./docs/RondaDesk-Capacidades.pdf)
+[Vídeo de la demo (70 s)](./docs/media/rondadesk-demo-16x9.mp4) · [Dossier en PDF](./docs/RondaDesk-Capacidades.pdf)
 
 ## Pruébalo en dos minutos, sin claves
 

@@ -1,0 +1,55 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>RondaDesk · Capacidades y arquitectura</title><style>
+@page{size:A4;margin:16mm 15mm 17mm;@bottom-left{content:"RondaDesk · Capacidades y arquitectura · v0.2.0";font:8pt Inter;color:#64748b}@bottom-right{content:counter(page) " / " counter(pages);font:8pt Inter;color:#64748b}}
+body{font:10.5pt/1.5 Inter,sans-serif;color:#1e293b;margin:0}h1{font-size:25pt;line-height:1.15;margin:0 0 3mm;color:#fff}h2{font-size:14.5pt;margin:8mm 0 3mm;color:#0f172a;break-after:avoid}p{margin:0 0 3mm}
+.hero{background:#0f172a;color:#cbd5e1;border-radius:4mm;padding:9mm}.hero p{margin:0;font-size:12pt}img{width:100%;border-radius:3mm;margin-top:5mm}
+table{width:100%;border-collapse:collapse;font-size:9.5pt}th{text-align:left;background:#0f172a;color:#fff;padding:2mm 2.5mm}td{padding:1.9mm 2.5mm;border-bottom:.3mm solid #e2e8f0;vertical-align:top}tr{break-inside:avoid}.c{text-align:center;width:14mm}
+pre,code{font-family:"DejaVu Sans Mono",monospace}code{font-size:8.8pt}pre{background:#0f172a;color:#e2e8f0;border-radius:2mm;padding:4mm;font-size:9pt;margin:0 0 3mm}
+.arch{break-inside:avoid}.row{display:flex;gap:3mm;margin-bottom:3mm}.box{flex:1;border:.4mm solid #cbd5e1;border-radius:2mm;padding:3mm;font-size:9pt;line-height:1.4}.box b{display:block;font-size:10pt;color:#0f172a}.core{border-color:#7c6df2;background:#f5f3ff}
+ul{margin:0 0 3mm;padding-left:5mm}li{margin-bottom:1.4mm}</style></head><body>
+<div class="hero"><h1>Una sala privada para trabajar con varios agentes de IA</h1><p>Claude Code, Codex, Gemini, Hermes, OpenClaw o un modelo propio comparten conversación, se pasan el turno y te entregan archivos. Desde el ordenador o el móvil, en tu equipo.</p></div>
+<img src="../media/demo-preview.png" alt="">
+<h2>Qué la hace distinta</h2>
+<ul><li><b>Agentes reales, no varios nombres para el mismo modelo.</b> Cada uno conserva su sesión, su memoria, sus herramientas y sus permisos.</li>
+<li><b>Trabajan a la vez y se relevan.</b> Pueden responder en paralelo y pasarse el turno, con un límite de relevos por cada mensaje tuyo.</li>
+<li><b>Tú autorizas.</b> Lo que dice un agente es contexto para los demás, nunca un permiso. Las invitaciones y los encargos los confirmas tú.</li>
+<li><b>Lo largo no se corta.</b> Un render o un informe siguen aunque termine el turno, y el resultado llega a la conversación.</li></ul>
+<h2 style="break-before:page;margin-top:0">Funciones</h2>
+<table><tr><th>Función</th><th class="c">Demo</th><th class="c">Real</th><th>Qué necesita</th></tr>
+<tr><td>Turnos en paralelo, relevos e invitaciones</td><td class="c">✓</td><td class="c">✓</td><td></td></tr>
+<tr><td>Trabajos largos y entrega de archivos</td><td class="c">✓</td><td class="c">✓</td><td>Un agente nativo</td></tr>
+<tr><td>Tablero de tareas Kanvas</td><td class="c">✓</td><td class="c">✓</td><td></td></tr>
+<tr><td>Encargos: autor, revisor y tu aprobación</td><td class="c"></td><td class="c">✓</td><td>Agentes nativos</td></tr>
+<tr><td>Aprobaciones y preguntas de los agentes en la sala</td><td class="c"></td><td class="c">✓</td><td>Un agente nativo</td></tr>
+<tr><td>Adjuntos: PDF, imágenes, vídeo, audio y comprimidos</td><td class="c"></td><td class="c">✓</td><td>Poppler y Pillow; ffmpeg y 7-Zip según el tipo</td></tr>
+<tr><td>Consola de OpenClaw y administración de Hermes</td><td class="c"></td><td class="c">✓</td><td>Tenerlos instalados</td></tr>
+<tr><td>Paneles de Claude, Codex y Gemini; Gems y modelos</td><td class="c"></td><td class="c">✓</td><td>La CLI de cada uno</td></tr>
+<tr><td>Reportes y archivos del PC, en solo lectura</td><td class="c"></td><td class="c">✓</td><td>Elegir la carpeta de reportes</td></tr>
+<tr><td>Terminal del equipo en el navegador</td><td class="c"></td><td class="c">✓</td><td>Activarla en <code>.env</code></td></tr>
+<tr><td>Dictado y transcripción local</td><td class="c"></td><td class="c">✓</td><td>faster-whisper y ffmpeg</td></tr>
+<tr><td>Avisos push al móvil</td><td class="c"></td><td class="c">✓</td><td>Tu servidor ntfy</td></tr>
+<tr><td>Acceso desde el móvil</td><td class="c"></td><td class="c">✓</td><td>Tailscale</td></tr></table>
+<p style="margin-top:3mm">Con una API compatible (Ollama, OpenAI…) los participantes conversan y recuerdan la sala, pero no ejecutan herramientas ni trabajos.</p>
+<div class="arch"><h2>Cómo encaja</h2>
+<div class="row"><div class="box"><b>Ordenador</b>Navegador en 127.0.0.1</div><div class="box"><b>Móvil</b>Tailscale: HTTPS privado con tu identidad</div><div class="box"><b>Avisos</b>ntfy propio: texto genérico y enlace a la sala</div></div>
+<div class="row"><div class="box core"><b>RondaDesk</b>Un servidor Node sin dependencias npm que solo escucha en el propio equipo. Gestiona salas, relevos, trabajos, archivos, tableros, reportes y terminal. Los datos se quedan en una carpeta local.</div></div>
+<div class="row"><div class="box"><b>Agentes nativos</b>Claude Code, Codex, Gemini (Antigravity), Hermes y OpenClaw</div><div class="box"><b>API compatible</b>Ollama, LM Studio, OpenAI, OpenRouter…</div><div class="box"><b>Tu adaptador</b>Una función documentada en ADAPTERS.md</div></div></div>
+<h2 style="break-before:page;margin-top:0">Seguridad</h2>
+<ul><li><b>Sin puertos abiertos.</b> Desde fuera solo se entra por Tailscale, con la cuenta del dueño.</li>
+<li><b>Permisos prudentes de serie.</b> Codex pide aprobación fuera de su carpeta, Gemini pregunta antes de lo irreversible, Claude respeta tus reglas y la terminal viene apagada.</li>
+<li><b>Avisos sin contenido.</b> No incluyen títulos, mensajes ni archivos.</li>
+<li><b>Demo aislada.</b> Usa una carpeta temporal y bloquea la red, los procesos externos y el resto del disco.</li>
+<li><b>Una instancia real no se comparte.</b> Los agentes pueden actuar en tu equipo, y un archivo o una web pueden contener instrucciones maliciosas. Para enseñarla está la demo.</li></ul>
+<p>Los modelos en la nube reciben los mensajes que les envías, según las condiciones de cada proveedor.</p>
+<h2>Pruébalo</h2>
+<pre>git clone https://github.com/irishtinian/rondadesk.git
+cd rondadesk
+npm start                # demo sin claves: http://127.0.0.1:4399</pre>
+<p>Para usar tus agentes:</p>
+<pre>cp .env.example .env
+npm run doctor           # qué tienes y qué falta
+npm run start:live</pre>
+<p>Necesita Linux o WSL2, Node 22, Python 3.9, Pillow y Poppler. <b>ONBOARDING.md</b> explica cada paso. Si prefieres delegarlo, <b>AGENT_SETUP.md</b> trae un mensaje listo para tu propio agente, en español e inglés.</p>
+<h2>Las piezas con las que se usa a diario</h2>
+<table><tr><th>Pieza</th><th>Para qué</th></tr>
+<tr><td>Tailscale</td><td>Entrar desde el móvil sin abrir puertos</td></tr><tr><td>ntfy</td><td>Saber cuándo termina un trabajo o hace falta tu respuesta</td></tr><tr><td>Obsidian</td><td>Guardar decisiones que los agentes comparten</td></tr><tr><td>Termux</td><td>Administrar el equipo desde Android por SSH</td></tr><tr><td>Git worktrees</td><td>Que varios agentes programen a la vez sin pisarse</td></tr></table>
+<p style="margin-top:3mm">Todas son opcionales. RondaDesk es software libre con licencia MIT.</p></body></html>
