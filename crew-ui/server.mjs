@@ -82,7 +82,7 @@ const clawConsoleSections=new Set(['status','agents','automations','sessions','m
 const clawActions=new Set(['automation-rerun','device-approve','device-reject','plugin-disable','gateway-restart']);
 const settings=createSettings({root:ROOT,dataDir:DATA,busy:agent=>agent==='openclaw'&&(clawActionSaving||clawSkillSaving)||[...workers.values()].some(w=>w.agent===agent&&(!w.runtime.ended||w.finalizing))||[...rounds.values()].some(r=>roundAgents(r).includes(agent))});
 const hermesAdmin=createHermesAdmin();
-const geminiPanel=createGeminiPanel({root:ROOT});
+const geminiPanel=createGeminiPanel({root:ROOT,dataDir:DATA});
 const claudePanel=createClaudePanel();
 // Unidad de systemd que ejecuta este servidor (vacía si se lanzó a mano o en pruebas): la lee de su propio cgroup.
 const restartUnit=(()=>{if(!process.env.INVOCATION_ID)return '';try{const unit=readFileSync('/proc/self/cgroup','utf8').trim().split('/').pop();return /^[\w@.:-]+\.service$/.test(unit)?unit:'';}catch{return '';}})();

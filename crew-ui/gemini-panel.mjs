@@ -191,8 +191,8 @@ function runAgyPlugins(binary){
  }));
 }
 
-export function createGeminiPanel({root,home=homedir(),agyBin=join(home,'.local','bin','agy')}){
- const dataDir=join(root,'data');
+export function createGeminiPanel({root,dataDir:customDataDir,home=homedir(),agyBin=join(home,'.local','bin','agy')}){
+ const dataDir=customDataDir||join(root,'data');
  mkdirSync(dataDir,{recursive:true,mode:0o700});
  const gemsFile=join(dataDir,'gemini-gems.json');
  let agyCache=null;
