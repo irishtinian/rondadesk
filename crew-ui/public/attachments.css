@@ -1,0 +1,127 @@
+/* Conversation files & Organizar side drawer / mobile sheet */
+.attachment-drafts { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; max-height: 100px; overflow: auto; min-width: 0; }
+.attachment-draft {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--panel);
+  padding: 2px 6px 2px 11px;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 12.5px;
+}
+.attachment-draft span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.attachment-draft button { padding: 4px 8px; min-height: 32px; font-size: 11.5px; border-radius: var(--r-pill); flex-shrink: 0; }
+.attachment-upload-status { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.attachment-upload-status:empty { display: none; }
+.attachment-upload-status.attachment-upload-error {
+  color: var(--danger);
+  font-size: 13.5px;
+  font-weight: 600;
+  margin: 6px 0;
+  padding: 9px 12px;
+  border: 1px solid color-mix(in srgb, var(--danger) 50%, var(--line));
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--danger) 10%, var(--panel));
+}
+.attachment-heading { display: flex; align-items: start; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.attachment-heading h2 { font-size: 22px; overflow-wrap: anywhere; min-width: 0; }
+.attachment-heading > button { flex-shrink: 0; }
+.attachment-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.attachments-content button, .attachment-actions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  max-width: 100%;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.attachment-actions a {
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 7px 12px;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--panel);
+}
+.attachment-help, .attachment-meta { color: var(--muted); font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; }
+.attachment-help { margin: 12px 0; }
+#attachments-room, #attachments-status { overflow-wrap: anywhere; font-size: 13px; margin: 8px 0; }
+#attachments-status { min-height: 20px; }
+#attachments-list > section > h3 { margin: 18px 0 10px; font-size: 16px; }
+.attachment-card {
+  padding: 14px;
+  margin: 10px 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--panel);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.attachment-card h3 { font-size: 14.5px; margin: 0 0 6px; }
+.attachment-card details { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 6px; }
+.attachment-card summary { min-height: 40px; cursor: pointer; font-size: 13px; display: list-item; padding: 9px 0; }
+.attachment-card select { width: 100%; min-width: 0; min-height: 42px; margin: 6px 0 10px; background: var(--surface); border-radius: var(--r-sm); padding: 8px; }
+.attachment-preview { display: block; width: 100%; max-height: 260px; object-fit: contain; background: var(--code-bg); border-radius: var(--r-sm); margin: 10px 0; }
+.attachment-text { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; max-height: 340px; overflow: auto; font-size: 12px; line-height: 1.6; padding: 12px; background: var(--code-bg); border-radius: var(--r-sm); }
+.attachment-warning { font-size: 12px; color: var(--warn); line-height: 1.5; margin: 8px 0; }
+.attachment-empty { padding: 24px 8px; color: var(--subtle); line-height: 1.6; font-size: 13.5px; }
+.attachment-message { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+.attachment-message-file { font-size: 12px; min-height: 34px; padding: 4px 11px; border-radius: var(--r-pill); max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left; }
+
+/* Organizar side drawer (desktop) & bottom sheet (mobile) */
+#chat-pins.chat-organizer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  width: min(440px, 100vw);
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--line-strong);
+  border-radius: var(--r-lg) 0 0 var(--r-lg);
+  overflow: hidden;
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+#chat-pins.chat-organizer[open] { display: flex; flex-direction: column; }
+#chat-pins.chat-organizer::backdrop { background: var(--backdrop); backdrop-filter: blur(4px); }
+#chat-pins.chat-organizer > .heading { flex: 0 0 auto; padding: 18px 20px 8px; margin: 0; gap: 12px; }
+#chat-pins.chat-organizer > .heading h2 { font-size: 20px; }
+#chat-pins.chat-organizer > .heading button { min-height: 38px; font-size: 12.5px; padding: 6px 12px; border-radius: var(--r-pill); }
+.organizer-room { flex: 0 0 auto; min-width: 0; padding: 0 20px 12px; color: var(--muted); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; max-height: 68px; overflow: auto; }
+.organizer-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 0 0 auto; gap: 4px; padding: 0 16px 12px; border-bottom: 1px solid var(--line); }
+.organizer-tabs button { min-width: 0; min-height: 40px; font-size: 13px; padding: 6px; border-color: transparent; background: transparent; border-radius: var(--r-pill); color: var(--muted); white-space: nowrap; }
+.organizer-tabs [aria-selected="true"] { color: var(--ink); border-color: color-mix(in srgb, var(--room) 45%, var(--line)); background: var(--room-soft); font-weight: 620; }
+.organizer-content { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 16px 18px calc(22px + env(safe-area-inset-bottom, 0px)); scrollbar-gutter: stable; }
+.organizer-panel { min-width: 0; }
+.organizer-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.attachment-scope { color: var(--muted); font-size: 12px; line-height: 1.55; margin: 0 0 12px; overflow-wrap: anywhere; }
+.attachments-content .attachment-help { border: 0; margin: 8px 0; font-size: 12px; }
+.attachments-content .attachment-help summary { min-height: 40px; font-size: 12px; padding: 9px 0; }
+#chat-pins.chat-organizer #chat-pins-list { margin-top: 12px; gap: 10px; }
+#chat-pins.chat-organizer .message-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+
+@media (max-width: 700px) {
+  #chat-pins.chat-organizer {
+    inset: auto 0 0;
+    margin: 0;
+    width: 100%;
+    max-width: 100%;
+    height: min(84dvh, 760px);
+    max-height: calc(100dvh - 12px);
+    border: 1px solid var(--line-strong);
+    border-bottom: 0;
+    border-radius: var(--r-lg) var(--r-lg) 0 0;
+  }
+  #chat-pins.chat-organizer::before { content: ''; width: 36px; height: 4px; flex: 0 0 4px; border-radius: 9px; background: var(--line-strong); align-self: center; margin: 9px 0 0; }
+  #chat-pins.chat-organizer > .heading { padding: 10px 16px 4px; }
+  .organizer-room { padding: 0 16px 10px; }
+  .organizer-tabs { padding: 0 12px 10px; gap: 3px; }
+  .organizer-content { padding: 14px max(14px, env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px)); scrollbar-gutter: auto; }
+}

@@ -1,0 +1,38 @@
+/* Trabajos largos, «A la vez» y turnos en paralelo. */
+.jobs-work { display: grid; gap: 10px; margin: 10px 0; }
+.jobs-work[hidden] { display: none; }
+.jobs-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.jobs-head h3 { margin: 0; font-size: 15.5px; }
+.jobs-work > p { margin: 0; }
+.job-card { border: 1px solid var(--line); border-left: 3.5px solid var(--agent, var(--room)); border-radius: 10px; padding: 10px 12px; background: var(--panel); display: grid; gap: 6px; }
+.job-title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; }
+.job-title strong { font-weight: 620; overflow-wrap: anywhere; }
+.job-status { font-size: 12.5px; color: var(--muted); }
+.job-running .job-status, .job-starting .job-status { color: var(--info); }
+.job-completed .job-status { color: var(--ok); }
+.job-failed .job-status, .job-timeout .job-status, .job-interrupted .job-status { color: var(--danger); }
+.job-cancelled .job-status, .job-stopping .job-status, .job-queued .job-status { color: var(--warn); }
+.job-meta, .job-error, .job-last { margin: 0; }
+.job-error { color: var(--danger); font-size: 13px; }
+.job-last { font-family: ui-monospace, monospace; font-size: 12px; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+.job-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.job-actions button { min-height: 36px; }
+.job-log { margin: 0; max-height: 320px; overflow: auto; background: var(--code-bg); border-radius: 8px; padding: 8px 10px; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.jobs-history summary { cursor: pointer; color: var(--muted); padding: 4px 0; }
+.jobs-history .job-card { margin-top: 8px; }
+
+.parallel-toggle { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0 2px; font-size: 14px; cursor: pointer; }
+.parallel-toggle[hidden] { display: none; }
+.parallel-toggle input { width: 18px; height: 18px; margin: 0; accent-color: var(--room); }
+.parallel-toggle small { font-size: 12px; }
+
+.live-parallel { display: grid; gap: 10px; }
+.live-parallel[hidden] { display: none; }
+
+.context-warning { display: grid; gap: 8px; padding: 10px 12px; border-left: 4px solid var(--warn); }
+.context-warning[hidden] { display: none; }
+.context-item { display: grid; gap: 4px; }
+.context-item strong { color: var(--agent, var(--warn)); }
+.context-item p { margin: 0; font-size: 13px; }
+.context-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.context-actions button { min-height: 34px; padding: 4px 12px; }

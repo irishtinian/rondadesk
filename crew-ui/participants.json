@@ -1,0 +1,36 @@
+{
+  "agents": {
+    "openclaw": {
+      "name": "Atlas",
+      "platform": "openclaw",
+      "available": true,
+      "detail": "OpenClaw · Coordinación y operaciones"
+    },
+    "hermes": {
+      "name": "Vega",
+      "platform": "hermes",
+      "available": true,
+      "detail": "Hermes · Investigación y tareas en segundo plano"
+    },
+    "claude": {
+      "name": "Claude Code",
+      "platform": "claude",
+      "available": true,
+      "detail": "Anthropic · Análisis técnico y código"
+    },
+    "codex": {
+      "name": "Codex",
+      "platform": "codex",
+      "available": true,
+      "detail": "OpenAI · Auditoría, pruebas y verificación"
+    },
+    "gemini": {
+      "name": "Gemini",
+      "platform": "antigravity",
+      "available": true,
+      "detail": "Google Antigravity · Síntesis, informes y multimodal"
+    }
+  },
+  "background": [],
+  "checkedAt": "starter"
+}

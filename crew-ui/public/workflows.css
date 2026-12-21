@@ -1,0 +1,6 @@
+.task-workflow{margin-block:1rem;padding:1rem;border:1px solid var(--line);border-radius:var(--r-md,14px);background:var(--panel)}
+.task-workflow h3{margin:0 0 .65rem;font-size:1rem}.task-workflow .workflow-status{font-weight:650;line-height:1.5}.task-workflow .workflow-error{padding:.7rem;border-inline-start:3px solid var(--warn,#e5ac64);white-space:pre-wrap}.task-workflow .board-actions{margin-block:.7rem}.task-workflow button{white-space:normal;min-height:44px}.task-workflow [hidden]{display:none!important}
+.workflow-dialog{max-width:34rem;width:calc(100% - 2rem)}.workflow-dialog p{line-height:1.6;white-space:pre-wrap}.workflow-dialog textarea{box-sizing:border-box;width:100%;min-height:8rem;margin-block:.5rem 1rem}.workflow-dialog::backdrop{background:var(--backdrop,#0009)}.workflow-dialog .board-actions{justify-content:flex-end;margin-top:1rem}
+/* Aviso de versión nueva (concurrency.js): en el flujo, al inicio de la página; no flota ni tapa el compositor. */
+.build-notice{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 14px;padding:6px 16px;border-bottom:1px solid var(--line);background:var(--panel);font-size:14px;line-height:1.4}
+.build-notice[hidden]{display:none}.build-notice button{min-height:44px;min-width:44px;padding-inline:16px;font-size:14px;border-radius:var(--r-pill,999px)}

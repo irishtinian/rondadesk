@@ -1,0 +1,18 @@
+{
+  "name": "rondadesk-starter",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Private, phone-first multi-agent control room starter with isolated Demo Replay mode and pluggable agent adapters.",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "start": "node crew-ui/demo/start-demo.mjs",
+    "start:live": "node crew-ui/server.mjs",
+    "test": "node crew-ui/test-demo.mjs && node crew-ui/test-example-adapter.mjs && node scripts/privacy-check.mjs",
+    "test:demo": "node crew-ui/test-demo.mjs",
+    "test:adapter": "node crew-ui/test-example-adapter.mjs",
+    "check:privacy": "node scripts/privacy-check.mjs"
+  }
+}

@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+node_modules/
+crew-ui/data/
+crew-ui/runtime/
+crew-ui/workspaces/
+*.log
+__pycache__/
+*.pyc
+.DS_Store

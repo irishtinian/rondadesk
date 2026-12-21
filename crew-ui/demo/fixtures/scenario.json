@@ -1,0 +1,224 @@
+{
+ "version": 1,
+ "brandName": "RondaDesk",
+ "badge": "Demo Replay · Datos 100% ficticios",
+ "owner": {
+  "name": "Alex Rivera",
+  "login": "alex@demo.local"
+ },
+ "agents": {
+  "openclaw": {
+   "name": "Atlas",
+   "platform": "openclaw",
+   "available": true,
+   "detail": "OpenClaw · Coordinación y operaciones (Demo Replay)"
+  },
+  "hermes": {
+   "name": "Vega",
+   "platform": "hermes",
+   "available": true,
+   "detail": "Hermes · Investigación y subagentes (Demo Replay)"
+  },
+  "claude": {
+   "name": "Claude Code",
+   "platform": "claude",
+   "available": true,
+   "detail": "Anthropic · Presupuestos y análisis técnico (Demo Replay)"
+  },
+  "codex": {
+   "name": "Codex",
+   "platform": "codex",
+   "available": true,
+   "detail": "OpenAI · Auditoría de horarios y verificación (Demo Replay)"
+  },
+  "gemini": {
+   "name": "Gemini",
+   "platform": "antigravity",
+   "available": true,
+   "detail": "Google Antigravity · Síntesis e informes PDF (Demo Replay)"
+  }
+ },
+ "initialRooms": [
+  {
+   "id": "demo-room-solnaciente",
+   "title": "Festival SolNaciente 2026 · Viabilidad",
+   "participants": [
+    "openclaw",
+    "hermes",
+    "claude",
+    "codex",
+    "gemini"
+   ],
+   "messages": [
+    {
+     "id": "seed-msg-1",
+     "role": "assistant",
+     "agent": "openclaw",
+     "agentName": "Atlas",
+     "text": "Sala lista para el **Festival Vecinal SolNaciente 2026** (entorno demo con datos ficticios). Participan **Claude Code** (Anthropic), **Codex** (OpenAI), **Vega** (Hermes) y **Gemini** (Google).\n\nPuedes lanzar varios agentes **A la vez** para trabajar en paralelo o dejar que se pasen el turno por **relevo automático**."
+    }
+   ]
+  },
+  {
+   "id": "demo-room-onboarding",
+   "title": "Guía rápida · Arquitectura RondaDesk",
+   "participants": [
+    "openclaw",
+    "gemini"
+   ],
+   "messages": [
+    {
+     "id": "seed-msg-2",
+     "role": "assistant",
+     "agent": "gemini",
+     "agentName": "Gemini",
+     "text": "Bienvenido a **RondaDesk**. Esta instancia corre en **Modo Demo Replay**: ningún agente ejecuta comandos reales ni consume claves API.\n\n- **Concurrencia real:** varios agentes responden a la vez en la misma sala.\n- **Relevos automáticos:** un agente pasa el turno a otro sin esperar al usuario.\n- **Control humano:** invitaciones, aprobaciones y aceptación de tareas del tablero Kanvas requieren confirmación explícita.\n- **Trabajos largos:** tareas pesadas corren en segundo plano y publican el PDF final en la sala."
+    }
+   ]
+  }
+ ],
+ "demoBoard": {
+  "id": "board-solnaciente",
+  "title": "Festival SolNaciente 2026",
+  "tasks": [
+   {
+    "id": "SOL-1",
+    "title": "Desglose presupuestario y punto de equilibrio",
+    "status": "done",
+    "author": "claude",
+    "reviewer": "codex"
+   },
+   {
+    "id": "SOL-2",
+    "title": "Detección de conflictos en parrilla de escenarios",
+    "status": "review",
+    "author": "codex",
+    "reviewer": "hermes"
+   },
+   {
+    "id": "SOL-3",
+    "title": "Generar dossier ejecutivo PDF v1.0",
+    "status": "in_progress",
+    "author": "gemini",
+    "reviewer": "openclaw"
+   }
+  ]
+ },
+ "deliverables": {
+  "solnacienteFilename": "informe-solnaciente-2026.pdf"
+ },
+ "scriptedTurns": [
+  {
+   "step": 1,
+   "description": "Ronda EN PARALELO (A la vez): Claude Code analiza presupuesto mientras Codex audita horarios simultáneamente y luego releva automáticamente a Vega (Hermes).",
+   "trigger": {
+    "mode": "parallel",
+    "agents": [
+     "claude",
+     "codex"
+    ],
+    "userMessageSample": "Necesito el estudio de viabilidad para el Festival SolNaciente 2026: Claude analiza el presupuesto y Codex audita los horarios de escenarios a la vez. Si hay conflictos, pasadle el relevo a Vega para proponer soluciones."
+   },
+   "responses": {
+    "claude": {
+     "startDelayMs": 250,
+     "chunkIntervalMs": 85,
+     "chunkSize": 18,
+     "toolEvents": [
+      {
+       "delayMs": 300,
+       "label": "Leyendo plantilla presupuestaria ficticia (escenarios + sonido + permisos)"
+      },
+      {
+       "delayMs": 1400,
+       "label": "Calculando punto de equilibrio con aforo de 1.200 personas"
+      }
+     ],
+     "text": "### Desglose presupuestario · SolNaciente 2026\n\nHe revisado las partidas principales con un escenario conservador de **1.200 asistentes**:\n\n| Partida | Coste estimado | Peso |\n|---|---:|---:|\n| Escenarios, sonido e iluminación | 9.400 € | 44% |\n| Permisos, seguro RC y seguridad | 4.800 € | 23% |\n| Cachés artísticos (6 bandas locales) | 4.900 € | 23% |\n| Logística, señalética y limpieza | 2.100 € | 10% |\n| **Total costes base** | **21.200 €** | **100%** |\n\n- **Ingresos previstos** (entradas + barras + patrocinio vecinal): **26.800 €**\n- **Margen bruto estimado:** **+5.600 €** (20,9%)\n- **Recomendación:** reservar un **12% de contingencia** (2.544 €), dejando un superávit neto seguro de **+3.056 €**."
+    },
+    "codex": {
+     "startDelayMs": 350,
+     "chunkIntervalMs": 95,
+     "chunkSize": 18,
+     "toolEvents": [
+      {
+       "delayMs": 400,
+       "label": "Validando franjas de montaje y pruebas de sonido (18:00–23:30)"
+      },
+      {
+       "delayMs": 1600,
+       "label": "Conflicto detectado en Escenario Norte a las 21:00"
+      }
+     ],
+     "text": "### Auditoría de horarios · 1 conflicto crítico detectado\n\nAl cruzar la parrilla de 6 actuaciones con los tiempos mínimos de cambio de backline (30 min), aparece un solape bloqueante:\n\n- **21:00 · Escenario Norte:** coinciden *Brisa Eléctrica* (rock, 45 min) y *Trío Mirador* (acústico, 40 min).\n- **Riesgo secundario:** si se desplaza el cierre más allá de las **23:30**, se incumple la ordenanza municipal de ruido.\n\nPaso el relevo a **Vega (Hermes)** para contrastar aforo por plaza y proponer dos opciones de reubicación sin coste extra.\n\n[[llamar:hermes|Propón dos opciones concretas para resolver el solape de las 21:00 en Escenario Norte respetando el límite de ruido de las 23:30 y sin superar el presupuesto de Claude Code.]]"
+    }
+   }
+  },
+  {
+   "step": 2,
+   "description": "Relevo automático recibido por Vega (Hermes) sin esperar al usuario.",
+   "trigger": {
+    "mode": "relay",
+    "agent": "hermes",
+    "relayedBy": "codex"
+   },
+   "responses": {
+    "hermes": {
+     "startDelayMs": 450,
+     "chunkIntervalMs": 80,
+     "chunkSize": 20,
+     "toolEvents": [
+      {
+       "delayMs": 350,
+       "label": "Contrastando aforo de Escenario Plaza (450 pax) y límites acústicos"
+      }
+     ],
+     "text": "### Opciones para resolver el solape (Relevo de Codex)\n\nHe comprobado el aforo y los requisitos técnicos de *Trío Mirador* (solo 2 monitores acústicos, sin batería amplificada):\n\n- **Opción A — Compactar Escenario Norte:** adelantar *Brisa Eléctrica* a las 20:15 y dejar *Trío Mirador* a las 21:30. Reduce el margen de montaje a 15 min (riesgo de retraso).\n- **Opción B (Recomendada) — Mover *Trío Mirador* al Escenario Plaza a las 20:30:** aprovecha la PA ligera ya presupuestada (0 € extra), mantiene **30 min de cambio seguro** en Escenario Norte y garantiza cierre puntual a las **23:15**.\n\nAlex, ¿confirmas la **Opción B** y la reserva del **12% de contingencia** para generar el informe final en PDF?"
+    }
+   }
+  },
+  {
+   "step": 3,
+   "description": "Decisión humana de Alex + trabajo largo de Gemini + entrega del PDF final en la sala.",
+   "trigger": {
+    "mode": "single",
+    "agents": [
+     "gemini"
+    ],
+    "userMessageSample": "Aprobado: aplicamos la Opción B (Trío Mirador en Escenario Plaza a las 20:30) y reservamos el 12% de contingencia. Gemini, lanza el trabajo largo para generar el informe ejecutivo en PDF y publícalo aquí."
+   },
+   "responses": {
+    "gemini": {
+     "startDelayMs": 300,
+     "chunkIntervalMs": 75,
+     "chunkSize": 20,
+     "simulatedJob": {
+      "name": "Generar informe PDF SolNaciente 2026",
+      "durationMs": 3600,
+      "steps": [
+       {
+        "atMs": 400,
+        "log": "[1/4] Consolidando presupuesto validado (21.200 € + 12% contingencia)..."
+       },
+       {
+        "atMs": 1300,
+        "log": "[2/4] Integrando parrilla corregida (Opción B · Escenario Plaza 20:30)..."
+       },
+       {
+        "atMs": 2200,
+        "log": "[3/4] Renderizando gráficos vectoriales y maquetación móvil/A4..."
+       },
+       {
+        "atMs": 3200,
+        "log": "[4/4] PDF validado (2 páginas, 0 alertas) -> publicando en la sala."
+       }
+      ],
+      "outputFilename": "informe-solnaciente-2026.pdf",
+      "outputTitle": "Informe de Viabilidad · Festival SolNaciente 2026 (PDF)"
+     },
+     "text": "Decisión registrada (**Opción B** + **12% contingencia**). He lanzado el **trabajo largo** que genera el dossier con los cálculos de **Claude Code**, la auditoría de **Codex** y el reajuste acústico de **Vega**. Sigue en segundo plano aunque mi turno termine: el PDF aparecerá en esta sala en cuanto acabe.\n\nResumen ejecutivo que incluirá:\n- **Viabilidad:** Favorable (**+3.056 €** de margen neto tras contingencia).\n- **Parrilla sin conflictos:** *Trío Mirador* pasa a Escenario Plaza (20:30) y el cierre queda a las **23:15**.\n- **Próximo hito:** revisión final de permisos municipales (`SOL-3`)."
+    }
+   }
+  }
+ ]
+}

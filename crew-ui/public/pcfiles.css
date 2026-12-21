@@ -1,0 +1,18 @@
+/* «Archivos del PC». */
+.files-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0 8px; scrollbar-width: thin; }
+.files-tabs button { flex: none; min-height: 38px; }
+.files-tabs button[aria-pressed="true"] { background: var(--room-soft); border-color: var(--room); color: var(--ink); }
+.files-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 2px 0 6px; font-size: 14px; }
+.files-crumbs[hidden] { display: none; }
+.files-crumbs button { min-height: 32px; padding: 2px 8px; }
+.files-crumb-current { font-weight: 620; padding: 2px 4px; overflow-wrap: anywhere; }
+.files-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.files-row { display: flex; align-items: stretch; gap: 6px; }
+.files-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; text-align: left; padding: 8px 10px; min-height: 52px; }
+.files-icon { font-size: 22px; flex: none; width: 28px; text-align: center; }
+.files-text { display: grid; min-width: 0; gap: 2px; }
+.files-name { overflow-wrap: anywhere; font-weight: 560; }
+.files-meta { font-size: 12.5px; }
+.files-download { flex: none; display: flex; align-items: center; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; color: var(--muted); text-decoration: none; }
+.files-download:hover { color: var(--ink); border-color: var(--line-strong); }
+.chat-pc-path { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }

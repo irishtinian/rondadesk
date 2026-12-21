@@ -1,0 +1,10 @@
+services:
+  rondadesk-demo:
+    build: .
+    ports:
+      - "127.0.0.1:4399:4399"
+    environment:
+      DEMO_PORT: "4399"
+      DEMO_HOST: "0.0.0.0"
+      LAB_ORIGIN: "http://127.0.0.1:4399"
+    restart: unless-stopped
