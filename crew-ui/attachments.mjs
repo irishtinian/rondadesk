@@ -43,8 +43,8 @@ function inspect(root,path,folder,id,mediaLimit=attachmentLimits.mediaBytes,name
  child.on('error',()=>done(fail('No se pudo iniciar la lectura de archivos.',503)));child.on('close',code=>{try{const result=JSON.parse(output);if(code||!result.ok)throw fail(result.error||'No se pudo validar el archivo.');done(null,result);}catch(error){done(error.status?error:fail('No se pudo validar el archivo.'));}});child.stdin.end(JSON.stringify({path,dir:folder,stem:id,mediaLimit,name}));
 });}
 
-export function createAttachments({root,getRooms,agents,resolveExternal=null}){
- root=resolve(root);const data=directory(join(root,'data')),base=directory(join(data,'attachments'));let writes=Promise.resolve();
+export function createAttachments({root,dataDir,getRooms,agents,resolveExternal=null}){
+ root=resolve(root);const data=directory(dataDir?resolve(dataDir):join(root,'data')),base=directory(join(data,'attachments'));let writes=Promise.resolve();
  const serial=fn=>{const next=writes.then(fn,fn);writes=next.catch(()=>{});return next;};
  const roomFor=id=>{if(typeof id!=='string'||!id||id.length>200)throw fail('Conversación no válida.');const room=getRooms().find(value=>value.id===id);if(!room)throw fail('Conversación no encontrada.',404);return room;};
  const roomFolder=id=>UUID.test(id)?id:'r-'+hash(String(id));

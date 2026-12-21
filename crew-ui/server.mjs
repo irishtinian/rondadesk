@@ -15,11 +15,32 @@ import {createPcFiles} from './pc-files.mjs';
 import http from 'node:http';
 import {readFileSync,writeFileSync,mkdirSync,existsSync,renameSync,chmodSync,unlinkSync,statSync,readdirSync,lstatSync,createReadStream} from 'node:fs';
 import {homedir} from 'node:os';
-import {dirname,join,basename} from 'node:path';
+import {dirname,join,basename,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {randomUUID,randomBytes,createHash} from 'node:crypto';
 import {spawn} from 'node:child_process';
-const ROOT=dirname(fileURLToPath(import.meta.url)),DATA=process.env.RONDADESK_DATA_DIR||process.env.MYCREWAI_DATA_DIR||join(ROOT,'data');
+const ROOT=dirname(fileURLToPath(import.meta.url));
+// Carga .env local en modo live (npm run start:live) sin sobreescribir variables ya exportadas en el shell.
+// En Demo Replay (MYCREWAI_DEMO=1) no lee ficheros externos para mantener el aislamiento estricto.
+if(process.env.MYCREWAI_DEMO!=='1'){
+ const envCandidates=process.env.RONDADESK_ENV_FILE?[resolve(process.env.RONDADESK_ENV_FILE)]:[...new Set([join(process.cwd(),'.env'),join(ROOT,'..','.env')])];
+ for(const envPath of envCandidates){
+  if(!existsSync(envPath))continue;
+  try{
+   for(const rawLine of readFileSync(envPath,'utf8').split(/\r?\n/)){
+    const line=rawLine.trim();if(!line||line.startsWith('#'))continue;
+    const eq=line.indexOf('=');if(eq<=0)continue;
+    const key=line.slice(0,eq).replace(/^export\s+/,'').trim();
+    if(!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)||Object.hasOwn(process.env,key))continue;
+    let val=line.slice(eq+1).trim();
+    if((val.startsWith('"')&&val.endsWith('"'))||(val.startsWith("'")&&val.endsWith("'")))val=val.slice(1,-1);
+    process.env[key]=val;
+   }
+  }catch(error){console.error('No se pudo leer '+envPath+':',error.message);}
+  break;
+ }
+}
+const DATA=resolve(process.env.RONDADESK_DATA_DIR||process.env.MYCREWAI_DATA_DIR||join(ROOT,'data'));
 process.umask(0o077);mkdirSync(DATA,{recursive:true,mode:0o700});
 const PORT=Number(process.env.PORT||4399),ORIGIN=process.env.LAB_ORIGIN||('http://127.0.0.1:'+PORT);
 const OWNER=process.env.LAB_OWNER||'owner@rondadesk.local';
@@ -59,7 +80,7 @@ let clawSkillSaving=false,clawActionSaving=false,kanvasStore;
 function boards(){return kanvasStore??=import('./kanvas.mjs').then(({createKanvas})=>createKanvas({root:ROOT,agents,getRooms:()=>db.rooms,saveRooms:persist,isBusy:id=>rounds.has(id)||roomWorkers(id).length>0||workflows.isBusy(id),isTaskBusy:(boardId,taskId)=>workflows.isTaskBusy(boardId,taskId),projectCatalog})).catch(error=>{kanvasStore=undefined;throw error;});}
 const clawConsoleSections=new Set(['status','agents','automations','sessions','models','devices','extensions','memory','diagnostics']);
 const clawActions=new Set(['automation-rerun','device-approve','device-reject','plugin-disable','gateway-restart']);
-const settings=createSettings({root:ROOT,busy:agent=>agent==='openclaw'&&(clawActionSaving||clawSkillSaving)||[...workers.values()].some(w=>w.agent===agent&&(!w.runtime.ended||w.finalizing))||[...rounds.values()].some(r=>roundAgents(r).includes(agent))});
+const settings=createSettings({root:ROOT,dataDir:DATA,busy:agent=>agent==='openclaw'&&(clawActionSaving||clawSkillSaving)||[...workers.values()].some(w=>w.agent===agent&&(!w.runtime.ended||w.finalizing))||[...rounds.values()].some(r=>roundAgents(r).includes(agent))});
 const hermesAdmin=createHermesAdmin();
 const geminiPanel=createGeminiPanel({root:ROOT});
 const claudePanel=createClaudePanel();
@@ -67,10 +88,10 @@ const claudePanel=createClaudePanel();
 const restartUnit=(()=>{if(!process.env.INVOCATION_ID)return '';try{const unit=readFileSync('/proc/self/cgroup','utf8').trim().split('/').pop();return /^[\w@.:-]+\.service$/.test(unit)?unit:'';}catch{return '';}})();
 let restarting=false;
 const roomWorkers=id=>[...workers.values()].filter(w=>w.room.id===id&&(!w.runtime.ended||w.finalizing));
-const notifications=createNotifications({root:ROOT,origin:ORIGIN});
-const pcFiles=createPcFiles({root:ROOT});
-const attachments=createAttachments({root:ROOT,getRooms:()=>db.rooms,agents,resolveExternal:path=>pcFiles.resolveAbsolute(path)});
-const workflows=createWorkflows({root:ROOT,agents,getRooms:()=>db.rooms,persist,boards,admission:roundAdmission,startRound:startWorkflowRound,stopRound:stopRoomWork,onChange:workflow=>{
+const notifications=createNotifications({root:ROOT,dataDir:DATA,origin:ORIGIN});
+const pcFiles=createPcFiles({root:ROOT,dataDir:DATA});
+const attachments=createAttachments({root:ROOT,dataDir:DATA,getRooms:()=>db.rooms,agents,resolveExternal:path=>pcFiles.resolveAbsolute(path)});
+const workflows=createWorkflows({root:ROOT,dataDir:DATA,agents,getRooms:()=>db.rooms,persist,boards,admission:roundAdmission,startRound:startWorkflowRound,stopRound:stopRoomWork,onChange:workflow=>{
  if(['human_review','failed','interrupted'].includes(workflow.status))notify({eventId:'workflow:'+workflow.id+':'+workflow.status,kind:workflow.status==='human_review'?'finished':'failed',roomId:workflow.phase==='author'?workflow.authorRoomId:workflow.reviewerRoomId||workflow.authorRoomId});
 }});
 function notify(event){try{notifications.emit(event);}catch{/* Delivery must never interrupt native work. */}}
@@ -164,7 +185,7 @@ for(const room of db.rooms){for(const pending of [room.pendingLive,...Object.val
 for(const room of db.rooms)for(const run of room.backgroundRuns||[]){for(const task of run.tasks)if(pendingStatus(task.status)){task.status='unknown';task.result={error:'El servicio se reinició. No se confirma el resultado y no se repite la tarea automáticamente.'};}deliverBackgroundMessages(room,run,agents[run.agent]?.name||run.agent);}
 function persist(){writeFileSync(file+'.tmp',JSON.stringify(db),{mode:0o600});renameSync(file+'.tmp',file);}
 // === trabajos largos ===
-const jobs=createJobs({root:ROOT,onFinished:deliverJob,onChange:()=>publishLive()});
+const jobs=createJobs({root:ROOT,dataDir:DATA,onFinished:deliverJob,onChange:()=>publishLive()});
 const pendingContinuations=new Map();
 function jobDuration(job){const minutes=Math.round(((job.endedAt||Date.now())-(job.startedAt||job.createdAt))/60000);return minutes<1?'menos de un minuto':minutes<60?minutes+' min':Math.floor(minutes/60)+' h '+(minutes%60)+' min';}
 // Publica el resultado de un trabajo largo en su conversación: mensaje del agente con los archivos declarados y el final del registro.

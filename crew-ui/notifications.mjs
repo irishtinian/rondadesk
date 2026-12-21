@@ -15,8 +15,8 @@ function serverUrl(value,{privateHttp=false}={}){
 }
 
 // The caller owns authentication/CSRF and emits only new lifecycle events. No history is scanned.
-export function createNotifications({root,origin,env=process.env,fetchImpl=fetch,now=Date.now,timeoutMs=6000}={}){
- const directory=join(root,'data'),file=join(directory,'notifications.json');
+export function createNotifications({root,dataDir,origin,env=process.env,fetchImpl=fetch,now=Date.now,timeoutMs=6000}={}){
+ const directory=dataDir||join(root,'data'),file=join(directory,'notifications.json');
  const base=serverUrl(env.MYCREW_NTFY_URL,{privateHttp:true});
  const publicUrl=serverUrl(env.MYCREW_NTFY_PUBLIC_URL);
  const appUrl=serverUrl(origin,{privateHttp:true});

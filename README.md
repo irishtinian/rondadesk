@@ -62,10 +62,11 @@ Open `http://127.0.0.1:4399`.
 npm test
 ```
 
-Runs three automated checks:
+Runs four automated checks:
 1. `crew-ui/test-demo.mjs` — verifies that `demo/guard.mjs` blocks external processes, outside filesystem reads/writes, outbound `fetch` and TCP sockets; verifies restricted APIs return `403`; and runs the full parallel → relay → background job → PDF download scenario.
 2. `crew-ui/test-example-adapter.mjs` — verifies the real pluggable adapter (`crew-ui/adapters/example-adapter.mjs`) against a loopback mock OpenAI-compatible API, including cancellation.
-3. `scripts/privacy-check.mjs` — scans the repository for secrets, personal emails, hardcoded host paths, and non-example Tailscale URLs.
+3. `crew-ui/test-live-e2e.mjs` — starts the real live server (`crew-ui/server.mjs`), verifies automatic `.env` loading and shell-variable precedence, checks unified `RONDADESK_DATA_DIR` (including `jobs.sock`), authenticates, and executes a full room turn through `example-adapter.mjs`.
+4. `scripts/privacy-check.mjs` — scans the repository for secrets, personal emails, hardcoded host paths, and non-example Tailscale URLs.
 
 ---
 
@@ -78,6 +79,6 @@ Runs three automated checks:
 
 ---
 
-## License
+## License & third-party notices
 
-MIT — see [LICENSE](./LICENSE). This starter repository contains code and synthetic demo fixtures only.
+MIT — see [LICENSE](./LICENSE) and [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md). This starter repository contains code and synthetic demo fixtures only.

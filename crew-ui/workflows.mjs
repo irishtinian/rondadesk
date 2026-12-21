@@ -12,8 +12,8 @@ const proof=task=>digest([task.id,task.title,task.desc,task.state,task.assignee,
 const hasDeps=(board,task)=>(task.deps||[]).some(id=>board.tasks.find(item=>item.id.toUpperCase()===id.toUpperCase())?.state!=='done');
 
 // This coordinator never calls a CLI. The host starts and observes ordinary native rooms.
-export function createWorkflows({root,agents,getRooms,persist,boards,admission,startRound,stopRound,onChange=()=>{}}){
- const folder=join(root,'data'),file=join(folder,'workflows.json');
+export function createWorkflows({root,dataDir,agents,getRooms,persist,boards,admission,startRound,stopRound,onChange=()=>{}}){
+ const folder=dataDir||join(root,'data'),file=join(folder,'workflows.json');
  mkdirSync(folder,{recursive:true,mode:0o700});
  if(existsSync(file)&&lstatSync(file).isSymbolicLink())throw Error('La ruta de encargos no es válida.');
  const saved=existsSync(file)?JSON.parse(readFileSync(file,'utf8')):{version:1,workflows:[]};

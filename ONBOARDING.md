@@ -29,11 +29,23 @@ RondaDesk communicates with any agent runtime through a single function contract
 
 This starter includes a working reference adapter at [crew-ui/adapters/example-adapter.mjs](./crew-ui/adapters/example-adapter.mjs) compatible with any **OpenAI-style HTTP endpoint** (such as local **Ollama**, LM Studio, vLLM, OpenAI, or OpenRouter).
 
-1. Copy `.env.example` to `.env` (never commit `.env`):
+1. **Option A — Using `.env` (loaded automatically by `npm run start:live`):**
    ```bash
    cp .env.example .env
    ```
-2. Configure your local endpoint or provider credentials in your environment (example using local Ollama):
+   Uncomment and set your local endpoint or provider values in `.env` (never commit `.env`), for example with local Ollama:
+   ```env
+   LAB_OWNER=you@local
+   LAB_ORIGIN=http://127.0.0.1:4399
+   EXAMPLE_AGENT_API_URL=http://127.0.0.1:11434/v1/chat/completions
+   EXAMPLE_AGENT_MODEL=llama3.2
+   ```
+   Then start live mode:
+   ```bash
+   npm run start:live
+   ```
+   *(Any variable explicitly exported in your shell takes precedence over `.env`. You can also point `RONDADESK_DATA_DIR` to a custom folder to store rooms, attachments, and `jobs.sock` together.)*
+2. **Option B — Exporting environment variables directly (no `.env` file needed):**
    ```bash
    export LAB_OWNER=you@local
    export LAB_ORIGIN=http://127.0.0.1:4399
@@ -41,7 +53,7 @@ This starter includes a working reference adapter at [crew-ui/adapters/example-a
    export EXAMPLE_AGENT_MODEL=llama3.2
    npm run start:live
    ```
-   *(In live mode without Tailscale, put a local reverse proxy or pass the `Tailscale-User-Login` header matching `LAB_OWNER`.)*
+   *(In live mode without Tailscale, put a local authenticated reverse proxy in front or pass the `Tailscale-User-Login` header matching `LAB_OWNER`.)*
 3. To connect full native runtimes (**OpenClaw**, **Hermes**, **Anthropic Claude Code**, **OpenAI Codex**, **Google Gemini / Antigravity**), implement the same `launchNative` contract in `crew-ui/native-runtime.mjs` per `crew-ui/adapters/ADAPTERS.md`.
 
 ---

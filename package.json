@@ -10,9 +10,10 @@
   "scripts": {
     "start": "node crew-ui/demo/start-demo.mjs",
     "start:live": "node crew-ui/server.mjs",
-    "test": "node crew-ui/test-demo.mjs && node crew-ui/test-example-adapter.mjs && node scripts/privacy-check.mjs",
+    "test": "node crew-ui/test-demo.mjs && node crew-ui/test-example-adapter.mjs && node crew-ui/test-live-e2e.mjs && node scripts/privacy-check.mjs",
     "test:demo": "node crew-ui/test-demo.mjs",
     "test:adapter": "node crew-ui/test-example-adapter.mjs",
+    "test:live": "node crew-ui/test-live-e2e.mjs",
     "check:privacy": "node scripts/privacy-check.mjs"
   }
 }

@@ -17,7 +17,9 @@ const TYPES={
 };
 export function fileType(name){const [mime,kind]=TYPES[extname(name).toLowerCase()]||['application/octet-stream','other'];return {mime,kind};}
 
-export function createPcFiles({root,home=homedir(),configFile=join(root,'data','pc-files.json')}={}){
+export function createPcFiles({root,dataDir,home=homedir(),configFile}={}){
+ const data=dataDir||join(root,'data');
+ configFile=configFile||join(data,'pc-files.json');
  const defaults=[
   ['videos','Vídeos',join(home,'Vídeos')],['videos-en','Videos',join(home,'Videos')],
   ['documentos','Documentos',join(home,'Documentos')],['documents','Documents',join(home,'Documents')],
@@ -25,7 +27,7 @@ export function createPcFiles({root,home=homedir(),configFile=join(root,'data','
   ['workspaces','Workspaces de los agentes',join(root,'workspaces')],
  ];
  // Carpetas que nunca se sirven aunque una raíz las contenga.
- const denied=[join(home,'.ssh'),join(home,'.config'),join(home,'.local'),join(home,'.claude'),join(home,'.codex'),join(home,'.hermes'),join(home,'.openclaw'),join(home,'.gnupg'),join(root,'data')].map(path=>{try{return realpathSync(path);}catch{return resolve(path);}});
+ const denied=[join(home,'.ssh'),join(home,'.config'),join(home,'.local'),join(home,'.claude'),join(home,'.codex'),join(home,'.hermes'),join(home,'.openclaw'),join(home,'.gnupg'),join(root,'data'),data].map(path=>{try{return realpathSync(path);}catch{return resolve(path);}});
  const inside=(child,parent)=>child===parent||child.startsWith(parent.endsWith(sep)?parent:parent+sep);
  let cache={at:0,roots:[]};
  function roots(){

@@ -12,7 +12,8 @@ runtime la hereda). Habla con el servidor por el socket privado data/jobs.sock; 
 """
 import argparse, json, os, socket, sys
 
-SOCKET = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'jobs.sock')
+DATA_DIR = os.environ.get('RONDADESK_DATA_DIR') or os.environ.get('MYCREWAI_DATA_DIR') or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data')
+SOCKET = os.path.join(DATA_DIR, 'jobs.sock')
 
 
 def call(payload):

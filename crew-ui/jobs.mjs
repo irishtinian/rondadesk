@@ -21,9 +21,9 @@ const AGENT_CLI=/(^|[\s;&|('"`/])(codex\s+exec|claude\s+(-p|--print)|hermes\s+(c
 const fail=(text,code='invalid')=>Object.assign(Error(text),{code});
 const clean=text=>String(text).replace(/\x1b\[[0-9;?]*[ -\/]*[@-~]/g,'').replace(/\x1b\][^\x07]*\x07/g,'');
 
-export function createJobs({root,onFinished,onChange=()=>{},maxRunning=Number(process.env.MAX_RUNNING_JOBS||3),launcher=process.env.MYCREW_JOB_LAUNCHER||'systemd',pollMs=Number(process.env.MYCREW_JOB_POLL_MS||4000),path=process.env.PATH}){
+export function createJobs({root,dataDir,onFinished,onChange=()=>{},maxRunning=Number(process.env.MAX_RUNNING_JOBS||3),launcher=process.env.MYCREW_JOB_LAUNCHER||'systemd',pollMs=Number(process.env.MYCREW_JOB_POLL_MS||4000),path=process.env.PATH}){
  if(!Number.isInteger(maxRunning)||maxRunning<1||maxRunning>12)throw Error('MAX_RUNNING_JOBS must be 1..12');
- const data=join(root,'data'),dir=join(data,'jobs'),indexFile=join(data,'jobs.json'),socketPath=join(data,'jobs.sock');
+ const data=dataDir||join(root,'data'),dir=join(data,'jobs'),indexFile=join(data,'jobs.json'),socketPath=join(data,'jobs.sock');
  mkdirSync(dir,{recursive:true,mode:0o700});
  let jobs=[];
  try{const stored=JSON.parse(readFileSync(indexFile,'utf8'));if(Array.isArray(stored?.jobs))jobs=stored.jobs.filter(job=>UUID.test(job?.id||''));}catch{}

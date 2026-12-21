@@ -4,5 +4,5 @@
 import {launchExampleAdapter} from './adapters/example-adapter.mjs';
 
 export function launchNative(options){
- return launchExampleAdapter(options);
+ return launchExampleAdapter({...options,env:{...process.env,...(options?.env||{})}});
 }

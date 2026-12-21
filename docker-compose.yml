@@ -1,6 +1,14 @@
 services:
   rondadesk-demo:
     build: .
+    user: "1000:1000"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=128m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     ports:
       - "127.0.0.1:4399:4399"
     environment:

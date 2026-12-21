@@ -6,16 +6,21 @@ RUN apt-get update \
 
 WORKDIR /app
 
-COPY package.json ./
-COPY crew-ui ./crew-ui
-COPY scripts ./scripts
+COPY --chown=node:node package.json ./
+COPY --chown=node:node crew-ui ./crew-ui
+COPY --chown=node:node scripts ./scripts
 
 ENV PORT=4399
 ENV DEMO_PORT=4399
 ENV DEMO_HOST=0.0.0.0
 ENV LAB_ORIGIN=http://127.0.0.1:4399
 
+USER node
+
 EXPOSE 4399
+
+HEALTHCHECK --interval=15s --timeout=3s --start-period=10s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:'+(process.env.DEMO_PORT||4399)+'/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 
 # Runs isolated Demo Replay Mode by default (zero API keys, zero external processes)
 CMD ["node", "crew-ui/demo/start-demo.mjs"]

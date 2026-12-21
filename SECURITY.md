@@ -3,10 +3,11 @@
 ## Demo Replay Mode guarantees (`npm start` / `MYCREWAI_DEMO=1`)
 
 When running in Demo Replay Mode (`node crew-ui/demo/start-demo.mjs`):
-- **Preloaded Node guard (`crew-ui/demo/guard.mjs`):** Blocks external process spawning (allowing only the two internal demo helpers `attachment_cli.py` and `job_runner.py` inside the temporary demo folder), outbound TCP/HTTP/WebSocket connections, and filesystem reads/writes outside the isolated temporary workspace.
-- **Ephemeral workspace:** Each run copies minimal code and synthetic fixtures into a new temporary folder and deletes it on shutdown—never reading host production data or user home directories.
+- **Preloaded Node application guard (`crew-ui/demo/guard.mjs`):** Application-level guard that intercepts the verified Node primitives to block external process spawning (allowing only the two internal demo helpers `attachment_cli.py` and `job_runner.py` inside the temporary demo folder), outbound TCP/HTTP/WebSocket connections, and filesystem reads/writes outside the isolated temporary workspace. *(Note: `guard.mjs` is an application-layer safeguard, not an OS kernel sandbox against arbitrary hostile native code.)*
+- **Ephemeral workspace:** Each run copies minimal code and synthetic fixtures into a new temporary folder and deletes it on shutdown—never reading host production data, `.env` files, or user home directories.
 - **Public proxy allowlist:** Restricts API endpoints to demo conversation routes and returns `403` for admin, terminal, host files, upload, settings, and restart routes.
-- **Automated verification (`npm test`):** Explicitly probes process spawn, outside read/write, `fetch`, and TCP sockets under the guard and verifies zero serious violations across the full E2E demo run.
+- **Docker defense-in-depth:** The provided `Dockerfile` and `docker-compose.yml` run the demo as a non-root `node` user (`1000:1000`) with a read-only root filesystem, writable `/tmp` tmpfs (`noexec,nosuid`), `cap_drop: [ALL]`, `no-new-privileges:true`, and loopback-only port binding (`127.0.0.1:4399`).
+- **Automated verification (`npm test`):** Explicitly probes process spawn, outside read/write, `fetch`, and TCP sockets under the guard; verifies zero serious violations across the full E2E demo run; tests the live `.env` + adapter flow; and scans the repository for secrets/PII.
 
 ## Running with real agents (`npm run start:live`)
 

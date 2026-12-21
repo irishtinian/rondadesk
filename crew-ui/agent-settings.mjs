@@ -20,8 +20,8 @@ export function nativeSettings(root,agent,request){return new Promise((resolve,r
  child.on('close',code=>{clearTimeout(timer);try{if(code!==0)fail('unavailable',503);const result=JSON.parse(output);if(result.error)fail(result.error,result.error==='conflict'?409:400);resolve(result);}catch(e){reject(e);}});
  child.stdin.end(JSON.stringify(request)+'\n');
 });}
-export function createSettings({root,busy,native=(agent,req)=>nativeSettings(root,agent,req)}){
- const reviews=new Map(),locks=new Set(),folder=join(root,'data','settings-versions');mkdirSync(folder,{recursive:true,mode:0o700});
+export function createSettings({root,dataDir,busy,native=(agent,req)=>nativeSettings(root,agent,req)}){
+ const reviews=new Map(),locks=new Set(),folder=join(dataDir||join(root,'data'),'settings-versions');mkdirSync(folder,{recursive:true,mode:0o700});
  function validate(agent,file,write=false){if(!Object.hasOwn(readable,agent)||file&&!(write?editable:readable)[agent].includes(file))fail('invalid_file');}
  function versions(agent,file){return readdirSync(folder).filter(n=>/^[a-f0-9-]{36}\.json$/.test(n)).map(n=>JSON.parse(readFileSync(join(folder,n),'utf8'))).filter(v=>v.agent===agent&&v.file===file).sort((a,b)=>b.time-a.time);}
  return {isSaving:agent=>locks.has(agent),async handle(action,data){
