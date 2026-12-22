@@ -6,7 +6,7 @@ import {spawn} from 'node:child_process';
 import {launchNative} from './native-runtime.mjs';
 import {runtimeError} from './runtime-errors.mjs';
 const source=dirname(fileURLToPath(import.meta.url)),root=mkdtempSync(join(tmpdir(),'crew-antigravity-test-'));
-const home=join(root,'home'),emptyHome=join(root,'empty-home'),log=join(root,'agy.log'),originalHome=process.env.HOME;
+const home=join(root,'home'),emptyHome=join(root,'empty-home'),log=join(root,'agy.log'),originalHome=process.env.HOME,originalPath=process.env.PATH,originalAgyBin=process.env.RONDADESK_AGY_BIN;
 for(const file of ['native_bridge.py','codex_connection.py','participants.json'])copyFileSync(join(source,file),join(root,file));
 mkdirSync(join(home,'.local','bin'),{recursive:true});mkdirSync(emptyHome);
 const FAKE=String.raw`#!/usr/bin/python3
@@ -84,7 +84,7 @@ const entries=()=>existsSync(log)?readFileSync(log,'utf8').trim().split('\n').fi
 const received=method=>entries().filter(e=>e.kind==='in'&&e.data.method===method).map(e=>e.data);
 const alive=pid=>{try{process.kill(pid,0);return true;}catch{return false;}};
 async function turn(scenario,request,{decision,cancelOnText=false,homeDir=home}={}){
- rmSync(log,{force:true});process.env.HOME=homeDir;process.env.FAKE_AGY_LOG=log;process.env.FAKE_AGY_SCENARIO=scenario;
+ rmSync(log,{force:true});process.env.HOME=homeDir;process.env.PATH=homeDir===emptyHome?emptyHome:(originalPath||'');delete process.env.RONDADESK_AGY_BIN;process.env.FAKE_AGY_LOG=log;process.env.FAKE_AGY_SCENARIO=scenario;
  const events=[];let cancelled=false;
  const runtime=launchNative({root,agent:'gemini',platform:'antigravity',request:{prompt:'Fixture',sessionId:'panel-generated-id',resume:false,model:null,workspace:null,...request},timeoutMs:20000,onEvent:event=>{
   events.push(event);
@@ -198,7 +198,7 @@ try{
  mkdirSync(join(root,'adapters'),{recursive:true});for(const file of ['server.mjs','load-env.mjs','runtime-paths.mjs','local-tools.mjs','workflows.mjs','attachment_cli.py','attachments.mjs','jobs.mjs','job_runner.py','mycrewai_job.py','pc-files.mjs','notifications.mjs','native-runtime.mjs','adapters/example-adapter.mjs','live-state.mjs','background-state.mjs','agent-settings.mjs','projects.mjs','runtime-errors.mjs','hermes-admin.mjs','gemini-panel.mjs','claude-panel.mjs','model-options.json'])copyFileSync(join(source,file),join(root,file));
  mkdirSync(join(root,'runtime'));rmSync(join(root,'data'),{recursive:true,force:true});rmSync(log,{force:true});
  const base='http://127.0.0.1:4296';let csrf;
- const server=spawn(process.execPath,[join(root,'server.mjs')],{env:{...process.env,HOME:home,PORT:'4296',LAB_ORIGIN:base,RONDADESK_LOCAL_ACCESS:'0',LAB_OWNER:'fixture-owner',FAKE_AGY_LOG:log,FAKE_AGY_SCENARIO:'permission'},stdio:'ignore'});
+ const server=spawn(process.execPath,[join(root,'server.mjs')],{env:{...process.env,HOME:home,PATH:originalPath||'',RONDADESK_AGY_BIN:'',PORT:'4296',LAB_ORIGIN:base,RONDADESK_LOCAL_ACCESS:'0',LAB_OWNER:'fixture-owner',FAKE_AGY_LOG:log,FAKE_AGY_SCENARIO:'permission'},stdio:'ignore'});
  const request=async(path,data)=>{const r=await fetch(base+path,{method:data?'POST':'GET',headers:{'Tailscale-User-Login':'fixture-owner',Origin:base,'X-Crew-CSRF':csrf||'','Content-Type':'application/json'},body:data?JSON.stringify(data):undefined});return {status:r.status,data:await r.json()};};
  const pause=ms=>new Promise(r=>setTimeout(r,ms));
  async function waitFor(predicate){for(let i=0;i<200;i++){const s=(await request('/api/state')).data;if(predicate(s))return s;await pause(50);}throw Error('timed out');}
@@ -243,4 +243,4 @@ try{
   assert.equal((await request('/api/rooms/project',{roomId:fresh,agent:'gemini',project:'proyecto-inexistente-de-prueba'})).status,400);
  }finally{server.kill('SIGTERM');await new Promise(r=>server.on('exit',r));}
  console.log('PASS: antigravity bridge over ACP — new/resumed native conversation, requested vs runtime model, accept-edits every turn, streamed parts, tools, image+text attachments, outbox scope, one-use approvals (allow/deny), clean cancel, Spanish errors for missing CLI, auth, quota, lost session, unknown model; full server path with model, approval, resume and project rules. No real agy.');
-}finally{process.env.HOME=originalHome;delete process.env.FAKE_AGY_LOG;delete process.env.FAKE_AGY_SCENARIO;rmSync(root,{recursive:true,force:true});}
+}finally{process.env.HOME=originalHome;process.env.PATH=originalPath;if(originalAgyBin===undefined)delete process.env.RONDADESK_AGY_BIN;else process.env.RONDADESK_AGY_BIN=originalAgyBin;delete process.env.FAKE_AGY_LOG;delete process.env.FAKE_AGY_SCENARIO;rmSync(root,{recursive:true,force:true});}
